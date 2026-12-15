@@ -1,0 +1,51 @@
+name: 新意图 / Intent
+description: 用提出者的语言描述问题，进入 Plan 阶段
+title: "[Intent]: "
+labels: [intent, draft]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请用业务语言描述，不需要正式需求文档格式。产品负责人会评审并可能拒绝该意图。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题（今天做不到什么）
+      description: 谁受影响、发生在什么场景
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期望结果
+      description: 更好的状态是什么、怎么算达到
+    validations:
+      required: true
+  - type: textarea
+    id: affected
+    attributes:
+      label: 受影响的用户与系统
+      description: 如学员端 / 管理端 / 认证与 API
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 范围与不做什么
+  - type: textarea
+    id: constraints
+    attributes:
+      label: 约束
+      description: 合规、时间、数据、技术栈（引用既有文档即可）
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 来源记录
+      description: 需求文件章节、工单、事件或 commit 链接
+  - type: checkboxes
+    id: acknowledgement
+    attributes:
+      label: 确认
+      options:
+        - label: 我理解产品负责人会评审并可能拒绝该意图
+          required: true

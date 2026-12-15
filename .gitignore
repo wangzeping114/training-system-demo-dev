@@ -1,0 +1,19 @@
+# WorkBuddy 项目数据（会话记录、记忆），不是代码资产
+.workbuddy/
+
+# 构建产物与依赖
+bin/
+obj/
+node_modules/
+dist/
+*.user
+/apps/api/src/TrainingSystem.Api/wwwroot/app/
+
+# 本地环境
+.env
+.env.local
+.DS_Store
+
+# IDE 个人配置
+.vscode/
+.idea/

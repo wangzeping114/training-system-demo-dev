@@ -1,0 +1,1424 @@
+<!doctype html>
+<html lang="zh-CN" class="scheme-a">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>课程中心 · 企业培训中心</title>
+<link rel="stylesheet" href="./css/app.css" />
+<style>
+  /* 内容区四态面板与 Toast 的显隐。
+     不用 .hidden / .flex 这两个 display 工具类切换：它们在编译产物中的先后顺序
+     决定胜负（.hidden 排在 .flex 之后 → 永远隐藏）。改用属性选择器，
+     特异性 (0,2,0)/(1,1,0) 高于单类名，行为确定。 */
+  .state-pane { display: none; }
+  .state-pane[data-show="true"] { display: block; }
+  #pane-empty[data-show="true"], #pane-error[data-show="true"] { display: flex; }
+  #module-tabs[data-show="false"] { display: none; }
+  #toast { display: none; }
+  #toast[data-show="true"] { display: flex; }
+</style>
+</head>
+<body class="h-screen overflow-hidden bg-background font-sans text-foreground">
+
+<div class="flex h-screen flex-col">
+
+  <!-- ==================== 顶部 Header ==================== -->
+  <header class="flex h-16 shrink-0 items-stretch justify-between bg-card">
+
+    <!-- 左：品牌区（宽度与侧栏同步）+ 折叠按钮 + 面包屑 -->
+    <div class="flex h-full shrink-0 items-center">
+      <div id="header-brand" class="flex h-full w-72 shrink-0 items-center gap-2.5 overflow-hidden border-b border-r border-sidebar-divider bg-sidebar-surface px-6 transition-[width] duration-300 ease-in-out">
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-logo-gradient text-primary-foreground shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5 2 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5 2 0 0 1-.963 0z"/></svg>
+        </span>
+        <span id="brand-text" class="flex min-w-0 flex-col overflow-hidden whitespace-nowrap text-sidebar-foreground transition-all duration-300">
+          <span class="flex items-center gap-1.5 text-base font-semibold leading-none">
+            培训中心
+            <span class="rounded border border-sidebar-border bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-foreground">企业版</span>
+          </span>
+        </span>
+      </div>
+
+      <div class="flex h-full items-center border-b border-border pl-4 pr-1">
+        <button id="toggle-sidebar" type="button"
+          class="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          aria-label="折叠菜单" title="折叠 / 展开菜单">
+          <svg id="icon-panel" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
+        </button>
+      </div>
+
+      <nav id="breadcrumb" class="flex h-full items-center gap-2 border-b border-border pl-2 text-sm text-muted-foreground">
+        <span class="transition-colors hover:text-foreground">首页</span>
+        <span class="text-xs text-muted-foreground/60">/</span>
+        <span class="font-medium text-foreground">课程中心</span>
+      </nav>
+    </div>
+
+    <!-- 中：全局搜索（001 阶段占位，课程中心搜索在内容区工具条内） -->
+    <div class="flex min-w-0 max-w-2xl flex-1 items-center border-b border-border px-6">
+      <div class="group relative w-full">
+        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground transition-colors group-focus-within:text-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input type="text" placeholder="搜索课程、考试、知识库或文档…"
+          class="w-full rounded-lg border border-input bg-muted py-2 pl-9 pr-20 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/20" />
+        <span class="absolute inset-y-0 right-0 flex items-center pr-2">
+          <kbd class="inline-flex items-center gap-0.5 rounded border border-border bg-card px-1.5 py-0.5 text-xs font-medium text-muted-foreground">Ctrl K</kbd>
+        </span>
+      </div>
+    </div>
+
+    <!-- 右：原型状态切换 / 通知 / 主题 / 用户 -->
+    <div class="flex shrink-0 items-center gap-2 border-b border-border pr-6">
+      <div class="hidden items-center gap-0.5 rounded-lg border border-border bg-muted p-0.5 xl:flex">
+        <span class="hidden px-2 text-xs font-medium text-muted-foreground 2xl:inline">原型演示</span>
+        <button data-state="ready" class="state-btn rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors">正常</button>
+        <button data-state="loading" class="state-btn rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors">加载中</button>
+        <button data-state="empty" class="state-btn rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors">空状态</button>
+        <button data-state="error" class="state-btn rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors">错误</button>
+      </div>
+
+      <button type="button" class="relative grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" aria-label="通知" title="系统通知">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+        <span class="absolute right-2 top-2 size-2 rounded-full bg-destructive ring-2 ring-card"></span>
+      </button>
+
+      <button id="toggle-theme" type="button" class="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" aria-label="切换主题" title="切换深浅外观">
+        <svg id="icon-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden size-5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg id="icon-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+
+      <span class="mx-1 h-6 w-px bg-border"></span>
+
+      <div class="relative">
+        <button id="user-btn" type="button" class="flex items-center gap-3 rounded-lg py-1 pl-1 pr-1.5 transition-colors hover:bg-accent">
+          <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-logo-gradient text-xs font-semibold text-primary-foreground">张</span>
+          <span class="hidden flex-col text-left md:flex">
+            <span class="text-sm font-medium leading-tight text-foreground">张伟</span>
+            <span class="text-xs leading-tight text-muted-foreground">技术部 · 工程师</span>
+          </span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden size-3.5 text-muted-foreground md:block"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="user-menu" class="absolute right-0 top-11 hidden w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md">
+          <div class="px-2 py-1.5">
+            <p class="text-sm font-medium">张伟</p>
+            <p class="text-xs text-muted-foreground">技术部 · 工程师</p>
+          </div>
+          <div class="my-1 h-px bg-border"></div>
+          <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            个人中心
+          </a>
+          <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a4 4 0 0 1-2-2V5a4 4 0 0 1 2-2h4"/></svg>
+            退出登录
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主体：侧栏 + 内容区 ==================== -->
+  <div class="flex min-h-0 flex-1 overflow-hidden">
+
+    <!-- ---------- 左侧菜单 ---------- -->
+    <aside id="sidebar" class="flex w-72 shrink-0 select-none flex-col justify-between border-r border-sidebar-divider bg-sidebar-surface text-sidebar-foreground transition-[width] duration-300 ease-in-out">
+
+      <div class="space-y-6 p-4">
+        <!-- 分组：学习业务 -->
+        <div>
+          <p class="nav-label nav-group mb-2 truncate px-3 text-xs font-semibold text-sidebar-foreground/55">学习业务</p>
+          <nav class="space-y-1">
+            <a href="./app-shell.html" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+              <span class="nav-label truncate">工作台</span>
+            </a>
+            <a href="#" data-nav aria-current="page" class="nav-item relative flex items-center gap-3 rounded-lg bg-sidebar-primary/10 px-3 py-2.5 text-base font-medium text-sidebar-primary ring-1 ring-inset ring-sidebar-primary/25">
+              <span class="absolute bottom-1.5 left-0 top-1.5 w-1 rounded-r-full bg-sidebar-primary"></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span class="nav-label truncate">课程中心</span>
+            </a>
+            <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M21.42 10.922a.5.5 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a2 2 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+              <span class="nav-label truncate">在线学习</span>
+            </a>
+            <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg>
+              <span class="nav-label truncate">在线考试</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- 分组：个人沉淀 -->
+        <div>
+          <p class="nav-label nav-group mb-2 truncate px-3 text-xs font-semibold text-sidebar-foreground/55">个人沉淀</p>
+          <nav class="space-y-1">
+            <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 12.626a1 1 0 0 1-3.004 3.004l-5.56-5.56a1 1 0 0 1 0-1.414l5.56-5.56a1 1 0 0 1 1.414 0l1.59 1.59z"/></svg>
+              <span class="nav-label truncate">学习笔记</span>
+            </a>
+            <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg>
+              <span class="nav-label truncate">个人中心</span>
+            </a>
+          </nav>
+        </div>
+      </div>
+
+      <!-- 底部：退出登录 -->
+      <div class="border-t border-sidebar-border p-4">
+        <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-destructive transition-colors hover:bg-sidebar-destructive/10 hover:text-sidebar-destructive-hover">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a4 4 0 0 1-2-2V5a4 4 0 0 1 2-2h4"/></svg>
+          <span class="nav-label truncate">退出登录</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ---------- 内容区（独立滚动，侧栏固定） ---------- -->
+    <main class="min-h-0 flex-1 overflow-y-auto bg-background">
+
+      <!-- 正常态：模块二级 Tab + 当前视图 -->
+      <div id="pane-ready" data-show="true" class="state-pane space-y-8 p-6 lg:p-8 xl:p-10">
+
+        <!-- 模块内二级 Tab：全部课程 / 我的课程（详情页隐藏） -->
+        <div id="module-tabs" data-show="true" class="flex items-center gap-8">
+          <button type="button" data-view="list"
+            class="module-tab relative flex items-center gap-2 pb-3.5 text-base font-medium text-primary transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 shrink-0"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            <span>全部课程</span>
+            <span data-tab-bar class="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-primary shadow-[0_0_10px_var(--primary)]"></span>
+          </button>
+          <button type="button" data-view="my"
+            class="module-tab relative flex items-center gap-2 pb-3.5 text-base font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5 shrink-0"><path d="M21.42 10.922a.5.5 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a.5.5 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+            <span>我的课程</span>
+            <span data-tab-bar class="absolute bottom-0 left-0 right-0 h-[3px] rounded-full bg-primary shadow-[0_0_10px_var(--primary)]"></span>
+          </button>
+        </div>
+
+        <!-- 视图容器（列表 / 详情 / 我的课程） -->
+        <div id="view-root" class="space-y-6"></div>
+      </div>
+
+      <!-- 加载中：骨架屏 -->
+      <div id="pane-loading" data-show="false" class="state-pane space-y-8 p-6 lg:p-8 xl:p-10">
+        <div class="h-10 w-56 animate-pulse rounded-lg bg-muted"></div>
+        <div class="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 lg:flex-row lg:items-center">
+          <div class="h-10 w-full animate-pulse rounded-lg bg-muted lg:w-72"></div>
+          <div class="h-10 w-full animate-pulse rounded-lg bg-muted lg:w-64"></div>
+          <div class="h-10 w-40 animate-pulse rounded-lg bg-muted"></div>
+        </div>
+        <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div class="h-[300px] animate-pulse rounded-xl border border-border bg-card"></div>
+          <div class="h-[300px] animate-pulse rounded-xl border border-border bg-card"></div>
+          <div class="h-[300px] animate-pulse rounded-xl border border-border bg-card"></div>
+          <div class="h-[300px] animate-pulse rounded-xl border border-border bg-card"></div>
+          <div class="h-[300px] animate-pulse rounded-xl border border-border bg-card"></div>
+          <div class="h-[300px] animate-pulse rounded-xl border border-border bg-card"></div>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div id="pane-empty" data-show="false" class="state-pane flex-col items-center justify-center p-6 text-center lg:p-8 xl:p-10">
+        <span class="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </span>
+        <p class="mt-4 text-base font-medium">课程中心暂无内容</p>
+        <p class="mt-1 max-w-sm text-sm text-muted-foreground">当前没有可展示的课程，请稍后再试或联系管理员确认课程发布情况。</p>
+        <button type="button" class="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground">重新加载</button>
+      </div>
+
+      <!-- 错误 -->
+      <div id="pane-error" data-show="false" class="state-pane flex-col items-center justify-center p-6 text-center lg:p-8 xl:p-10">
+        <span class="grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><path d="M21 12a9 9 0 0 1-9 9 9 1 0 0 1-8.5-6"/><path d="M3 12a9 9 0 0 1 9-9 9 1 0 0 1 8.5 6"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </span>
+        <p class="mt-4 text-base font-medium">课程加载失败</p>
+        <p class="mt-1 max-w-sm text-sm text-muted-foreground">服务暂时不可用，请稍后重试；若持续失败请联系系统管理员。</p>
+        <button type="button" class="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground">重新加载</button>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- 折叠态悬浮提示 -->
+<div id="nav-tip" class="pointer-events-none fixed left-0 top-0 z-50 hidden rounded-md border border-border bg-popover px-2 py-1 text-sm text-popover-foreground shadow-md"></div>
+
+<!-- 操作反馈 Toast -->
+<div id="toast" data-show="false" class="pointer-events-none fixed bottom-6 right-6 z-50 items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground shadow-lg"></div>
+
+<script>
+  // ============================================================
+  // 合成演示数据（占位示例；落地由 API 返回真实数据）
+  // ============================================================
+  const CATS = {
+    info:     { label: "信息安全",   chart: "chart-1", icon: "shield" },
+    software: { label: "软件开发",   chart: "chart-2", icon: "branch" },
+    ai:       { label: "AI 开发能力", chart: "chart-3", icon: "cpu" }
+  };
+  /* 分类色调：类名必须是源码里的字面量，拼接出来的类名会被 Tailwind 当未使用类裁掉 */
+  const CAT_TONE = {
+    info:     { cover: "bg-gradient-to-br from-chart-1/50 via-chart-1/25 to-transparent", iconBg: "bg-chart-1/12", icon: "text-chart-1", badge: "border-chart-1/25 bg-chart-1/10 text-chart-1", chip: "border-chart-1/20 bg-chart-1/10 text-chart-1", onCover: "text-chart-1-on-cover", art: "text-chart-1-on-cover" },
+    software: { cover: "bg-gradient-to-br from-chart-2/50 via-chart-2/25 to-transparent", iconBg: "bg-chart-2/12", icon: "text-chart-2", badge: "border-chart-2/25 bg-chart-2/10 text-chart-2", chip: "border-chart-2/20 bg-chart-2/10 text-chart-2", onCover: "text-chart-2-on-cover", art: "text-chart-2-on-cover" },
+    ai:       { cover: "bg-gradient-to-br from-chart-3/50 via-chart-3/25 to-transparent", iconBg: "bg-chart-3/12", icon: "text-chart-3", badge: "border-chart-3/25 bg-chart-3/10 text-chart-3", chip: "border-chart-3/20 bg-chart-3/10 text-chart-3", onCover: "text-chart-3-on-cover", art: "text-chart-3-on-cover" }
+  };
+  const DIFFS = { basic: "入门", mid: "进阶", advanced: "高阶" };
+  const SORTS = { newest: "最新发布", popular: "最热" };
+  const TAB_LABELS = { studying: "学习中", completed: "已完成", favorite: "已收藏" };
+
+  const COURSES = [
+    { id: 1,  title: "信息安全意识与数据合规", cat: "info", diff: "basic",    instructor: "王敏", dept: "安全合规部", minutes: 390, learners: 128, created: "2026-10-08", fav: true,  status: "studying" },
+    { id: 2,  title: "数据分级与出境合规实务", cat: "info", diff: "mid",      instructor: "李强", dept: "安全合规部", minutes: 320, learners: 86,  created: "2026-10-21", fav: false, status: "" },
+    { id: 3,  title: "个人信息保护法实务解读", cat: "info", diff: "basic",    instructor: "陈静", dept: "法务部",     minutes: 240, learners: 203, created: "2026-09-12", fav: false, status: "" },
+    { id: 4,  title: "供应链与第三方代码安全审计", cat: "info", diff: "advanced", instructor: "周立", dept: "安全合规部", minutes: 480, learners: 42,  created: "2026-11-03", fav: false, status: "" },
+    { id: 5,  title: "等保 2.0 落地要点与自查清单", cat: "info", diff: "mid",      instructor: "王敏", dept: "安全合规部", minutes: 300, learners: 64,  created: "2026-10-30", fav: false, status: "" },
+    { id: 6,  title: "钓鱼邮件与社会工程识别", cat: "info", diff: "basic",    instructor: "孙浩", dept: "安全合规部", minutes: 150, learners: 176, created: "2026-09-28", fav: false, status: "completed" },
+    { id: 7,  title: "研发环境密钥管理最佳实践", cat: "info", diff: "advanced", instructor: "周立", dept: "基础架构部", minutes: 270, learners: 38,  created: "2026-11-18", fav: false, status: "" },
+    { id: 8,  title: "数据出境安全评估申报流程", cat: "info", diff: "mid",      instructor: "李强", dept: "法务部",     minutes: 210, learners: 29,  created: "2026-11-22", fav: false, status: "" },
+    { id: 9,  title: "微服务架构设计与 API 契约", cat: "software", diff: "mid",      instructor: "郑凯", dept: "研发中心",   minutes: 420, learners: 157, created: "2026-10-05", fav: true,  status: "studying" },
+    { id: 10, title: "代码质量与静态分析实践", cat: "software", diff: "basic",    instructor: "郑凯", dept: "研发中心",   minutes: 280, learners: 134, created: "2026-09-20", fav: false, status: "" },
+    { id: 11, title: "单元测试与测试金字塔", cat: "software", diff: "basic",    instructor: "吴桐", dept: "研发中心",   minutes: 330, learners: 98,  created: "2026-09-14", fav: false, status: "" },
+    { id: 12, title: "DevOps 流水线与制品管理", cat: "software", diff: "advanced", instructor: "郑凯", dept: "基础架构部", minutes: 510, learners: 71,  created: "2026-11-06", fav: false, status: "" },
+    { id: 13, title: "性能剖析与稳定性治理", cat: "software", diff: "advanced", instructor: "何俊", dept: "基础架构部", minutes: 450, learners: 44,  created: "2026-11-12", fav: false, status: "" },
+    { id: 14, title: "领域驱动设计入门", cat: "software", diff: "mid",      instructor: "吴桐", dept: "研发中心",   minutes: 400, learners: 82,  created: "2026-10-26", fav: true,  status: "" },
+    { id: 15, title: "前端工程化与构建性能", cat: "software", diff: "mid",      instructor: "何俊", dept: "研发中心",   minutes: 350, learners: 66,  created: "2026-10-18", fav: false, status: "" },
+    { id: 16, title: "数据库索引与查询优化", cat: "software", diff: "mid",      instructor: "何俊", dept: "研发中心",   minutes: 380, learners: 91,  created: "2026-10-12", fav: false, status: "" },
+    { id: 17, title: "遗留系统重构方法论", cat: "software", diff: "advanced", instructor: "郑凯", dept: "研发中心",   minutes: 460, learners: 25,  created: "2026-11-25", fav: false, status: "" },
+    { id: 18, title: "API 版本演进与兼容策略", cat: "software", diff: "basic",    instructor: "吴桐", dept: "研发中心",   minutes: 190, learners: 55,  created: "2026-09-08", fav: false, status: "" },
+    { id: 19, title: "AI 辅助编码实践：从提示词到可维护代码", cat: "ai", diff: "mid",      instructor: "林悦", dept: "技术效能委员会", minutes: 300, learners: 214, created: "2026-10-09", fav: true, status: "studying" },
+    { id: 20, title: "大模型 API 接入与成本控制", cat: "ai", diff: "advanced", instructor: "林悦", dept: "技术效能委员会", minutes: 330, learners: 118, created: "2026-11-02", fav: false, status: "" },
+    { id: 21, title: "RAG 检索增强生成落地实践", cat: "ai", diff: "advanced", instructor: "许峰", dept: "技术效能委员会", minutes: 420, learners: 73,  created: "2026-11-15", fav: false, status: "" },
+    { id: 22, title: "AI 代码评审与合规红线", cat: "ai", diff: "mid",      instructor: "许峰", dept: "技术效能委员会", minutes: 260, learners: 96,  created: "2026-10-27", fav: true,  status: "" },
+    { id: 23, title: "提示词工程基础与效果评测", cat: "ai", diff: "basic",    instructor: "林悦", dept: "技术效能委员会", minutes: 200, learners: 187, created: "2026-09-22", fav: false, status: "completed" },
+    { id: 24, title: "本地模型部署与推理优化", cat: "ai", diff: "advanced", instructor: "许峰", dept: "基础架构部", minutes: 540, learners: 31,  created: "2026-11-20", fav: false, status: "" },
+    { id: 25, title: "AI 辅助测试用例生成", cat: "ai", diff: "basic",    instructor: "郑凯", dept: "研发中心",   minutes: 230, learners: 62,  created: "2026-10-16", fav: false, status: "" },
+    { id: 26, title: "企业知识库与智能问答落地", cat: "ai", diff: "mid",      instructor: "林悦", dept: "技术效能委员会", minutes: 380, learners: 79,  created: "2026-11-09", fav: false, status: "" }
+  ];
+
+  /* 卡片简介（占位示例；落地由 API 返回课程简介） */
+  const DESCS = {
+    1:  "对齐公司数据分级与出境合规基线，识别研发链路中的个人信息处理风险。",
+    2:  "拆解数据分类分级方法与出境安全评估申报的实操步骤与常见误区。",
+    3:  "从研发视角解读个保法条款，明确告知同意、最小必要与留痕要求。",
+    4:  "建立开源组件投毒防范与 SBOM 追踪机制，覆盖制品扫描与依赖阻断。",
+    5:  "对照等保 2.0 要求梳理技术与管理措施，形成可执行的年度自查清单。",
+    6:  "识别伪装投递、账号接管与话术社工的典型特征，掌握即时上报流程。",
+    7:  "梳理密钥全生命周期治理，落实最小权限、轮转机制与泄漏应急响应。",
+    8:  "覆盖申报材料准备、评估问询与整改闭环，明确各环节责任分工。",
+    9:  "从服务拆分、依赖治理到契约演进的完整方法，配套可落地的评审清单。",
+    10: "把静态检查接进研发流水线，沉淀规则分级、豁免治理与质量度量口径。",
+    11: "建立分层测试策略，用覆盖率与缺陷密度共同衡量真实的测试有效性。",
+    12: "设计可复现的构建与制品流转链路，落实环境一致性与发布门禁。",
+    13: "用压测与混沌工程定位瓶颈，建立容量基线、限流降级与告警分级。",
+    14: "以限界上下文与聚合为线索，把业务语言映射到可演进的模型结构。",
+    15: "优化构建产物体积与首屏耗时，统一脚手架、组件库与发布流程。",
+    16: "从执行计划入手定位慢查询，给出索引设计与分页治理的实用建议。",
+    17: "在不停机的前提下拆解旧系统，以绞杀者模式逐步替换并控制回归风险。",
+    18: "在不停服的前提下做接口演进，明确弃用周期与灰度回滚方案。",
+    19: "基于企业代码库做上下文装配，界定生成代码的鲁棒性与自动重构边界。",
+    20: "治理模型调用链路，落实配额、缓存与降级，控制单位功能的调用成本。",
+    21: "拆解稀疏稠密混合检索与重排链路，建立召回率与效果的定量评测。",
+    22: "明确 AI 辅助编码的合规边界，把脱敏、留存与人工复核写进评审流程。",
+    23: "掌握结构化提示词写法，配套回归用例与效果评测流程持续迭代。",
+    24: "完成本地部署、量化与推理加速，兼顾效果评估与算力成本。",
+    25: "用模型补齐边界与异常用例，人工复核后并入用例库与回归流程。",
+    26: "打通知识接入、权限过滤与问答溯源，让内部知识真正可被检索到。"
+  };
+  COURSES.forEach(function (c) { c.desc = DESCS[c.id] || ""; });
+
+  // 章 → 节两级大纲（本期只展示摘要，不展示播放状态与进度）
+  const CHAPTER_TITLES = {
+    info:     ["第 1 章 合规基础与数据分级", "第 2 章 个人信息保护实务", "第 3 章 出境与审计留痕"],
+    software: ["第 1 章 架构与契约设计", "第 2 章 质量与测试策略", "第 3 章 交付与稳定性"],
+    ai:       ["第 1 章 提示词工程基础", "第 2 章 模型接入与成本", "第 3 章 评测与合规治理"]
+  };
+  const SECTION_POOL = {
+    info:     ["数据分级与识别方法", "个人信息处理要点", "出境合规要求", "等保自查清单", "审计留痕要求"],
+    software: ["架构约束与契约设计", "代码评审与静态检查", "测试策略与覆盖率", "流水线与发布策略", "性能基线与压测"],
+    ai:       ["提示词结构化方法", "效果评测与回归", "成本与配额管理", "合规与安全红线", "数据接入与脱敏"]
+  };
+
+  function buildChapters(course) {
+    const titles = CHAPTER_TITLES[course.cat];
+    const pool = SECTION_POOL[course.cat];
+    const counts = [2, 3, 2];
+    const totalSections = counts.reduce(function (a, b) { return a + b; }, 0);
+    // 节时长均分课程总时长（余数依次补给前面的节），保证：章时长 = 节时长合计，课程总时长 = 各章合计
+    const base = Math.floor(course.minutes / totalSections);
+    let remainder = course.minutes - base * totalSections;
+    return titles.map(function (title, ci) {
+      const sections = [];
+      for (let si = 0; si < counts[ci]; si++) {
+        const minutes = base + (remainder > 0 ? 1 : 0);
+        if (remainder > 0) remainder -= 1;
+        sections.push({ title: pool[(ci * 2 + si) % pool.length], minutes: minutes });
+      }
+      const total = sections.reduce(function (sum, s) { return sum + s.minutes; }, 0);
+      return { id: course.id + "-" + (ci + 1), title: title, minutes: total, sections: sections };
+    });
+  }
+
+  // ============================================================
+  // 状态
+  // ============================================================
+  const state = {
+    view: "list",        // list | my | detail
+    myTab: "studying",
+    keyword: "",
+    myKeyword: "",       // 「我的课程」快速检索词
+    category: "all",
+    difficulty: "all",
+    sort: "newest",
+    page: 1,
+    size: 12,
+    selectedId: null,
+    demo: "ready",       // ready | loading | empty | error
+    expanded: {}         // 详情页展开的章
+  };
+
+  const viewRoot = document.getElementById("view-root");
+
+  // ============================================================
+  // 工具
+  // ============================================================
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function fmtDuration(minutes) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h <= 0) return m + " 分钟";
+    return m === 0 ? h + " 小时" : h + " 小时 " + m + " 分";
+  }
+
+  function catIcon(cat, cls) {
+    const icons = {
+      shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+      branch: '<path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+      cpu: '<path d="M12 3a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"/><path d="M12 12a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2Z"/><path d="m19 5 2 2"/><path d="m3 17 2 2"/><path d="m19 19 2-2"/><path d="m3 7 2-2"/>'
+    };
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + cls + '">' + icons[CATS[cat].icon] + "</svg>";
+  }
+
+  function filteredCourses() {
+    const kw = state.keyword.trim().toLowerCase();
+    let list = COURSES.filter(function (c) {
+      if (state.category !== "all" && c.cat !== state.category) return false;
+      if (state.difficulty !== "all" && c.diff !== state.difficulty) return false;
+      if (kw) {
+        const hay = (c.title + " " + c.instructor).toLowerCase();
+        if (hay.indexOf(kw) === -1) return false;
+      }
+      return true;
+    });
+    if (state.sort === "newest") {
+      list = list.slice().sort(function (a, b) {
+        if (a.created === b.created) return a.id - b.id;
+        return a.created < b.created ? 1 : -1;
+      });
+    } else {
+      list = list.slice().sort(function (a, b) {
+        if (a.learners === b.learners) return a.id - b.id;
+        return b.learners - a.learners;
+      });
+    }
+    return list;
+  }
+
+  function myCourses(tab) {
+    if (tab === "favorite") return COURSES.filter(function (c) { return c.fav; });
+    return COURSES.filter(function (c) { return c.status === tab; });
+  }
+
+  function tabCounts() {
+    return {
+      studying: myCourses("studying").length,
+      completed: myCourses("completed").length,
+      favorite: myCourses("favorite").length
+    };
+  }
+
+  // ============================================================
+  // URL 同步（FR-002：筛选 / 排序 / 页码写回 query）
+  // ============================================================
+  function syncUrl() {
+    const url = new URL(window.location.href);
+    if (state.view === "detail") {
+      url.searchParams.set("courseId", String(state.selectedId));
+    } else {
+      url.searchParams.delete("courseId");
+    }
+    const set = function (k, v, fallback) {
+      if (v && v !== fallback) url.searchParams.set(k, v); else url.searchParams.delete(k);
+    };
+    set("keyword", state.keyword.trim(), "");
+    set("category", state.category, "all");
+    set("difficulty", state.difficulty, "all");
+    set("sort", state.sort, "newest");
+    set("page", String(state.page), "1");
+    if (state.view === "my") url.searchParams.set("tab", state.myTab); else url.searchParams.delete("tab");
+    window.history.replaceState({}, "", url.toString());
+  }
+
+  function readUrl() {
+    const p = new URLSearchParams(window.location.search);
+    const kw = p.get("keyword");
+    const cat = p.get("category");
+    const diff = p.get("difficulty");
+    const sort = p.get("sort");
+    const page = parseInt(p.get("page") || "1", 10);
+    const tab = p.get("tab");
+    const courseId = p.get("courseId");
+    if (kw) state.keyword = kw;
+    if (cat && (cat === "all" || CATS[cat])) state.category = cat;
+    if (diff && (diff === "all" || DIFFS[diff])) state.difficulty = diff;
+    if (sort && SORTS[sort]) state.sort = sort;
+    if (!isNaN(page) && page > 0) state.page = page;
+    if (tab && TAB_LABELS[tab]) { state.view = "my"; state.myTab = tab; }
+    if (courseId) {
+      const found = COURSES.filter(function (c) { return String(c.id) === courseId; })[0];
+      if (found) { state.view = "detail"; state.selectedId = found.id; }
+    }
+  }
+
+  // ============================================================
+  // 组件片段
+  // ============================================================
+  /* 图标基座：lucide 图标路径，类名必须写成字面量 */
+  const ICONS = {
+    grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    cap: '<path d="M21.42 10.922a.5.5 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a.5.5 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+    layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m6.08 9.5-3.5 1.6a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83L17.9 9.5"/><path d="m6.08 14.5-3.5 1.6a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83l-3.5-1.59"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    left: '<path d="m15 18-6-6 6-6"/>',
+    right: '<path d="m9 18 6-6-6-6"/>',
+    arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    timeline: '<path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 18v-4c0-1.1.9-2 2-2h3"/>',
+    gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+    back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'
+  };
+  function icon(name, cls) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + cls + '">' + ICONS[name] + "</svg>";
+  }
+  /* 实心播放三角（章节节前图标，与线性图标基座分开：需要 fill 而非 stroke） */
+  function playIcon(cls) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="' + cls + '"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5Z"/></svg>';
+  }
+
+  function segItem(label, active, attr) {
+    return '<button type="button" ' + attr +
+      ' aria-pressed="' + (active ? "true" : "false") + '"' +
+      ' class="rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all ' +
+      (active ? "bg-primary font-semibold text-primary-foreground shadow-md" : "text-muted-foreground hover:text-foreground") + '">' + label + "</button>";
+  }
+
+  function chip(label, attr) {
+    return '<button type="button" ' + attr +
+      ' class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-accent/70">' +
+      label +
+      icon("x", "size-3.5") +
+      "</button>";
+  }
+
+  function starIcon(fav) {
+    const path = '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>';
+    if (fav) {
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 fill-current text-chart-4">' + path + "</svg>";
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 text-muted-foreground">' + path + "</svg>";
+  }
+
+  /* ============================================================
+     封面科技底纹（纯 SVG 绘制）
+     SPEC-002 §3：不伪造课程图片；这里画的是抽象装饰纹样，不是课程封面图，
+     因此不引入外链图床素材。同一分类共用一套底纹（固定种子），
+     保证列表里同类卡片的封面观感一致。
+     ============================================================ */
+  const COVER_W = 320, COVER_H = 180;
+
+  /* 白色网格底纹：三个分类用三种网型（方格 / 等距斜线 / 三角网） */
+  function coverMesh(kind, step) {
+    const p = [];
+    if (kind === "square") {
+      for (let x = 0; x <= COVER_W; x += step) p.push('<path d="M' + x + ' 0V' + COVER_H + '"/>');
+      for (let y = 0; y <= COVER_H; y += step) p.push('<path d="M0 ' + y + 'H' + COVER_W + '"/>');
+    } else if (kind === "iso") {
+      for (let x = -COVER_H; x <= COVER_W + COVER_H; x += step) {
+        p.push('<path d="M' + x + ' 0L' + (x + COVER_H) + ' ' + COVER_H + '"/>');
+        p.push('<path d="M' + x + ' ' + COVER_H + 'L' + (x + COVER_H) + ' 0"/>');
+      }
+    } else {
+      for (let x = -COVER_H; x <= COVER_W + COVER_H; x += step) {
+        p.push('<path d="M' + x + ' 0L' + (x + COVER_H / 2) + ' ' + COVER_H + '"/>');
+        p.push('<path d="M' + x + ' ' + COVER_H + 'L' + (x + COVER_H / 2) + ' 0"/>');
+      }
+      for (let y = 0; y <= COVER_H; y += step) p.push('<path d="M0 ' + y + 'H' + COVER_W + '"/>');
+    }
+    return p.join("");
+  }
+
+  /* 节点网络：固定种子伪随机，保证同一分类每张卡片底纹完全一致 */
+  function coverNetwork(seed, count, reach, x0, x1) {
+    let s = seed;
+    const rnd = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      pts.push([Math.round(x0 + rnd() * (x1 - x0)), Math.round(22 + rnd() * (COVER_H - 44))]);
+    }
+    let out = "";
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const dx = pts[i][0] - pts[j][0], dy = pts[i][1] - pts[j][1];
+        if (Math.sqrt(dx * dx + dy * dy) < reach) {
+          out += '<path d="M' + pts[i][0] + ' ' + pts[i][1] + 'L' + pts[j][0] + ' ' + pts[j][1] + '"/>';
+        }
+      }
+    }
+    for (let i = 0; i < pts.length; i++) {
+      out += '<circle cx="' + pts[i][0] + '" cy="' + pts[i][1] + '" r="2.4" fill="currentColor" stroke="none"/>';
+    }
+    return out;
+  }
+
+  /* 每个分类一套装饰图形：雷达 + 盾牌 / 服务网格 + 等距立方 / 神经网络 + 六边核 */
+  const COVER_ART = {
+    info: function () {
+      return '' +
+        '<circle cx="246" cy="90" r="78"/>' +
+        '<circle cx="246" cy="90" r="56"/>' +
+        '<g transform="translate(194,25) scale(4.4)">' +
+          '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>' +
+        "</g>";
+    },
+    software: function () {
+      return '' +
+        coverNetwork(7, 9, 56, 18, 186) +
+        '<g transform="translate(206,30) scale(4.2)">' +
+          '<path d="M12 2 21 7v10l-9 5-9-5V7z"/>' +
+          '<path d="M3 7l9 5 9-5"/>' +
+          '<path d="M12 12v10"/>' +
+        "</g>";
+    },
+    ai: function () {
+      return '' +
+        coverNetwork(23, 14, 62, 22, COVER_W - 22) +
+        '<path d="M238 56 267 73 267 107 238 124 209 107 209 73Z"/>' +
+        '<path d="M238 74 253 83 253 101 238 110 223 101 223 83Z"/>';
+    }
+  };
+
+  const COVER_MESH = { info: "square", software: "iso", ai: "tri" };
+
+  function coverArt(cat) {
+    const tone = CAT_TONE[cat];
+    return '' +
+      /* 白线网格底纹 */
+      '<svg class="pointer-events-none absolute inset-0 size-full text-white opacity-[0.13] transition-transform duration-500 group-hover:scale-105" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        coverMesh(COVER_MESH[cat], 20) +
+      "</svg>" +
+      /* 分类色装饰图形 */
+      '<svg class="pointer-events-none absolute inset-0 size-full ' + tone.art + ' opacity-[0.45] transition-transform duration-700 group-hover:scale-110" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        COVER_ART[cat]() +
+      "</svg>";
+  }
+
+  function courseCard(c) {
+    const tone = CAT_TONE[c.cat];
+    const star = starIcon(c.fav);
+    return '' +
+      '<article class="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">' +
+        /* 封面占位：深色底 + 分类色渐变 + 科技底纹 + 居中玻璃徽记 */
+        '<div class="relative aspect-video w-full overflow-hidden bg-cover-base">' +
+          '<div class="absolute inset-0 ' + tone.cover + ' transition-transform duration-500 group-hover:scale-105"></div>' +
+          coverArt(c.cat) +
+          '<div class="absolute inset-0 grid place-items-center">' +
+            '<span class="relative z-10 grid size-14 place-items-center rounded-2xl border border-white/20 bg-white/15 backdrop-blur-md">' +
+              catIcon(c.cat, "size-7 text-white") +
+            "</span>" +
+          "</div>" +
+          '<span class="absolute left-3.5 top-3.5 z-20 flex items-center gap-1.5 rounded-xl bg-black/45 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">' +
+            catIcon(c.cat, "size-3.5 " + tone.onCover) +
+            "<span>" + CATS[c.cat].label + "</span>" +
+          "</span>" +
+          '<button type="button" data-fav="' + c.id + '" aria-pressed="' + (c.fav ? "true" : "false") + '" aria-label="' + (c.fav ? "取消收藏" : "收藏课程") + '" title="' + (c.fav ? "取消收藏" : "收藏") + '" class="absolute right-3.5 top-3.5 z-20 grid size-8 place-items-center rounded-full bg-black/45 text-white/80 backdrop-blur-md transition-all hover:scale-110 hover:text-chart-4 ' + (c.fav ? "text-chart-4" : "") + '">' +
+            star +
+          "</button>" +
+        "</div>" +
+        /* 正文 */
+        '<div class="flex flex-1 flex-col justify-between gap-4 p-5">' +
+          '<div class="space-y-3">' +
+            '<span class="inline-flex rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">' + DIFFS[c.diff] + "</span>" +
+            '<h3 class="line-clamp-2 text-xl font-semibold leading-snug transition-colors group-hover:text-primary">' + esc(c.title) + "</h3>" +
+            '<p class="line-clamp-2 text-sm leading-relaxed text-muted-foreground">' + esc(c.desc) + "</p>" +
+          "</div>" +
+          '<div class="space-y-3 pt-1">' +
+            '<div class="flex items-center justify-between gap-3 text-sm text-muted-foreground">' +
+              '<span class="flex min-w-0 items-center gap-2">' +
+                '<span class="grid size-6 shrink-0 place-items-center rounded-full bg-chart-1/10 text-xs font-semibold text-chart-1">' + esc(c.instructor.charAt(0)) + "</span>" +
+                '<span class="truncate font-medium text-foreground">' + esc(c.instructor) + " · " + esc(c.dept) + "</span>" +
+              "</span>" +
+              '<span class="flex shrink-0 items-center gap-1">' + icon("clock", "size-4") + fmtDuration(c.minutes) + "</span>" +
+            "</div>" +
+            '<div class="flex items-center justify-between gap-2 pt-1">' +
+              '<span class="flex items-center gap-1.5 text-sm text-muted-foreground">' +
+                icon("users", "size-4 text-muted-foreground") +
+                '<span><strong class="font-semibold text-foreground tabular-nums">' + c.learners + "</strong> 人在学</span>" +
+              "</span>" +
+              '<button type="button" data-open="' + c.id + '" class="inline-flex items-center gap-1 text-sm font-semibold text-primary transition-transform group-hover:translate-x-1">查看详情' +
+                icon("arrow", "size-4") +
+              "</button>" +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+      "</article>";
+  }
+
+  function pagination(total, page, size) {
+    const totalPages = Math.max(1, Math.ceil(total / size));
+    if (total === 0) return "";
+    const nums = [];
+    for (let i = 1; i <= totalPages; i++) nums.push(i);
+    const btn = function (n) {
+      const active = n === page;
+      return '<button type="button" data-page="' + n + '"' + (active ? ' aria-current="page"' : "") +
+        ' class="grid size-9 place-items-center rounded-lg text-sm font-medium transition-colors ' +
+        (active ? "bg-primary font-semibold text-primary-foreground shadow-md" : "border border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground") +
+        '">' + n + "</button>";
+    };
+    return '' +
+      '<nav class="flex flex-col items-center justify-between gap-4 px-1 py-4 sm:flex-row" aria-label="分页">' +
+        '<p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">' +
+          "共 <strong class=\"font-semibold text-foreground tabular-nums\">" + total + "</strong> 门课程" +
+          '<span class="text-border">/</span>' +
+          "第 <strong class=\"font-semibold text-foreground tabular-nums\">" + page + "</strong> / " + totalPages + " 页" +
+          '<span class="text-border">/</span>' +
+          "每页展示 " + size + " 条" +
+        "</p>" +
+        '<div class="flex items-center gap-1.5">' +
+          '<button type="button" data-page="' + (page - 1) + '"' + (page <= 1 ? " disabled" : "") + ' class="flex h-9 items-center gap-1 rounded-lg border border-border bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40">' +
+            icon("left", "size-4") + "上一页" +
+          "</button>" +
+          '<div class="flex items-center gap-1">' + nums.map(btn).join("") + "</div>" +
+          '<button type="button" data-page="' + (page + 1) + '"' + (page >= totalPages ? " disabled" : "") + ' class="flex h-9 items-center gap-1 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40">' +
+            "下一页" + icon("right", "size-4") +
+          "</button>" +
+        "</div>" +
+      "</nav>";
+  }
+
+  function toolbar(total) {
+    const chips = [];
+    if (state.keyword.trim()) chips.push(chip(esc(state.keyword.trim()), 'data-clear="keyword"'));
+    if (state.category !== "all") chips.push(chip(CATS[state.category].label, 'data-clear="category"'));
+    if (state.difficulty !== "all") chips.push(chip("难度: " + DIFFS[state.difficulty], 'data-clear="difficulty"'));
+
+    // 分类按钮：图标方块 + 名称 + 该分类课程数
+    const catButtons = [{ key: "all", label: "全部" }].concat(
+      Object.keys(CATS).map(function (k) { return { key: k, label: CATS[k].label }; })
+    ).map(function (c) {
+      const active = state.category === c.key;
+      const tone = c.key === "all" ? null : CAT_TONE[c.key];
+      const count = c.key === "all"
+        ? COURSES.length
+        : COURSES.filter(function (x) { return x.cat === c.key; }).length;
+      const iconHtml = c.key === "all"
+        ? '<span class="grid size-6 place-items-center rounded-lg bg-card text-muted-foreground">' + icon("layers", "size-3.5") + "</span>"
+        : '<span class="grid size-6 place-items-center rounded-lg ' + tone.iconBg + '">' + catIcon(c.key, "size-3.5 " + tone.icon) + "</span>";
+      const activeCls = c.key === "all"
+        ? "bg-chart-1/10 text-chart-1 shadow-xs ring-1 ring-inset ring-chart-1/20"
+        : tone.badge + " shadow-xs";
+      return '<button type="button" data-filter="category" data-value="' + c.key + '" aria-pressed="' + (active ? "true" : "false") + '"' +
+        ' class="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ' +
+        (active ? activeCls : "bg-muted text-muted-foreground hover:text-foreground") + '">' +
+        iconHtml +
+        "<span>" + c.label + "</span>" +
+        '<span class="rounded-full bg-card px-1.5 py-0.5 text-xs font-medium tabular-nums ' + (active ? "text-chart-1" : "text-muted-foreground") + '">' + count + "</span>" +
+        "</button>";
+    }).join("");
+
+    const diffButtons = [{ key: "all", label: "全部" }].concat(
+      Object.keys(DIFFS).map(function (k) { return { key: k, label: DIFFS[k] }; })
+    ).map(function (d) {
+      return segItem(d.label, state.difficulty === d.key, 'data-filter="difficulty" data-value="' + d.key + '"');
+    }).join("");
+
+    // URL 状态：按当前筛选直接拼，写入 DOM 但隐藏（评审不显示，调试与 Agent 可读）
+    const parts = [];
+    if (state.keyword.trim()) parts.push("keyword=" + encodeURIComponent(state.keyword.trim()));
+    if (state.category !== "all") parts.push("category=" + state.category);
+    if (state.difficulty !== "all") parts.push("difficulty=" + state.difficulty);
+    if (state.sort !== "newest") parts.push("sort=" + state.sort);
+    if (state.page !== 1) parts.push("page=" + state.page);
+    const query = parts.length ? "?" + parts.join("&") : "?keyword=&category=&difficulty=&sort=&page=";
+
+    return '' +
+      '<section class="rounded-2xl border border-border bg-card p-6 shadow-xs">' +
+        /* 上行：搜索框 + 难度分段 + 排序（右对齐） */
+        '<div class="flex flex-col gap-4 lg:flex-row lg:items-center">' +
+          '<div class="group relative flex min-w-0 flex-1 items-center lg:max-w-md">' +
+            '<span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground transition-colors group-focus-within:text-chart-1">' +
+              icon("search", "size-5") +
+            "</span>" +
+            '<input id="kw" type="search" value="' + esc(state.keyword) + '" placeholder="搜索课程名或讲师" aria-label="按课程名或讲师搜索" class="h-11 w-full rounded-xl border border-transparent bg-muted py-2 pl-11 pr-10 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/20" />' +
+            (state.keyword.trim()
+              ? '<button type="button" data-clear="keyword" aria-label="清除搜索词" class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground transition-colors hover:text-foreground">' + icon("x", "size-4") + "</button>"
+              : "") +
+          "</div>" +
+          '<div class="flex flex-wrap items-center gap-3">' +
+            '<span class="hidden text-sm font-medium text-muted-foreground sm:inline">难度级别：</span>' +
+            '<div role="group" aria-label="按难度筛选" class="inline-flex items-center gap-1 rounded-xl bg-muted p-1">' + diffButtons + "</div>" +
+          "</div>" +
+          '<div class="flex items-center gap-2 lg:ml-auto">' +
+            '<label for="sort" class="hidden text-sm font-medium text-muted-foreground sm:inline">排序：</label>' +
+            '<div class="relative">' +
+              '<select id="sort" aria-label="排序方式" class="h-11 appearance-none rounded-xl border border-transparent bg-muted py-2 pl-3.5 pr-9 text-sm outline-none transition-colors hover:bg-accent focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/20">' +
+                Object.keys(SORTS).map(function (k) {
+                  return '<option value="' + k + '"' + (state.sort === k ? " selected" : "") + ">" + SORTS[k] + "</option>";
+                }).join("") +
+              "</select>" +
+              '<span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground">' + icon("down", "size-4") + "</span>" +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+        /* 第二行：分类筛选（带图标）+ 已选条件 */
+        '<div class="mt-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">' +
+          '<div class="flex flex-wrap items-center gap-2.5">' + catButtons + "</div>" +
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<span class="text-xs text-muted-foreground">已选：</span>' +
+            (chips.length
+              ? chips.join("") + '<button type="button" data-clear="all" class="ml-1 px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-destructive">清除全部</button>'
+              : '<span class="text-xs text-muted-foreground">无</span>') +
+          "</div>" +
+        "</div>" +
+        /* 第三行：命中数量 + URL 状态（隐藏） */
+        '<div class="mt-4 flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">' +
+          '<span class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-chart-1"></span>已命中 <strong class="font-semibold text-foreground tabular-nums">' + total + "</strong> 门精品实操课程</span>" +
+          '<code id="url-state" hidden class="hidden items-center gap-1.5 rounded-lg bg-muted px-3 py-1 font-mono text-[11px] text-foreground">' +
+            icon("link", "size-3.5 text-chart-1") + esc(query) +
+          "</code>" +
+        "</div>" +
+      "</section>";
+  }
+
+  /* 页面横幅：浅蓝底 + 标题 + 说明 */
+  function pageBanner(title, desc) {
+    return '' +
+      '<section class="relative overflow-hidden rounded-2xl border border-chart-1/15 bg-accent p-5">' +
+        '<div class="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-chart-1/10 blur-3xl"></div>' +
+        '<div class="relative z-10 flex flex-col gap-1.5">' +
+          '<h1 class="text-xl font-semibold">' + title + "</h1>" +
+          '<p class="max-w-4xl text-sm leading-relaxed text-muted-foreground">' + desc + "</p>" +
+        "</div>" +
+      "</section>";
+  }
+
+  function renderList() {
+    const list = filteredCourses();
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.size));
+    if (state.page > totalPages) state.page = totalPages;   // 越界回到最后有效页
+    if (total === 0) state.page = 1;                        // 无结果停留第 1 页
+    const start = (state.page - 1) * state.size;
+    const items = list.slice(start, start + state.size);
+
+    let body;
+    if (total === 0) {
+      body = '' +
+        '<div class="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-16 text-center">' +
+          '<span class="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">' +
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>' +
+          "</span>" +
+          '<p class="mt-4 text-base font-medium">没有符合条件的课程</p>' +
+          '<p class="mt-1 max-w-sm text-sm text-muted-foreground">当前关键词与筛选条件的组合没有匹配到课程，换个关键词或清除筛选条件再试试。</p>' +
+          '<button type="button" data-clear="all" class="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground">清除筛选条件</button>' +
+        "</div>";
+    } else {
+      body = '' +
+        '<div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">' +
+          items.map(courseCard).join("") +
+        "</div>" +
+        pagination(total, state.page, state.size);
+    }
+
+    return '' +
+      pageBanner(
+        "全部课程",
+        "按信息安全、软件开发、AI 开发能力三条主线组织的内部培训专栏，支持分类、难度与排序组合筛选，打造高弹性、实战导向的技术知识中枢。"
+      ) +
+      toolbar(total) +
+      body;
+  }
+
+  function renderMy() {
+    const counts = tabCounts();
+    const tab = state.myTab;
+    const kw = state.myKeyword.trim().toLowerCase();
+    const all = myCourses(tab);
+    const list = kw
+      ? all.filter(function (c) {
+          return (c.title + " " + c.instructor).toLowerCase().indexOf(kw) !== -1;
+        })
+      : all;
+
+    /* Tab 样式参考「我的课程」参考稿：图标 + 文字 + 数量徽标，选中项白底 + 底部圆角条 */
+    const TAB_ICONS = {
+      studying: '<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/>',
+      completed: '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>',
+      favorite: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>'
+    };
+    const tabBtn = function (key) {
+      const active = tab === key;
+      return '<button type="button" role="tab" id="mytab-' + key + '" aria-selected="' + (active ? "true" : "false") + '" data-mytab="' + key + '"' +
+        ' class="group relative flex items-center gap-2.5 rounded-lg px-4 py-2.5 transition-all ' +
+        (active
+          ? "bg-card text-primary shadow-xs"
+          : "text-muted-foreground hover:bg-accent hover:text-foreground") + '">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + (key === "favorite" ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-[18px] shrink-0 ' + (active ? "text-primary" : "text-muted-foreground group-hover:text-foreground") + '">' + TAB_ICONS[key] + "</svg>" +
+        '<span class="text-base font-medium">' + TAB_LABELS[key] + "</span>" +
+        '<span class="rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ' +
+        (active
+          ? "bg-primary font-semibold text-primary-foreground shadow-[0_0_10px_var(--primary)]"
+          : "bg-muted text-foreground") + '">' + counts[key] + "</span>" +
+        (active ? '<span class="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-primary"></span>' : "") +
+        "</button>";
+    };
+
+    const emptyText = {
+      studying: ["还没有报名课程", "去「全部课程」挑一门报名，报名后会出现在这里。"],
+      completed: ["暂无已完成的课程", "课程完成后会自动出现在这里；当前演示库还没有完成记录。"],
+      favorite: ["还没有收藏课程", "在课程卡片或详情页点击星标即可收藏。"]
+    }[tab];
+
+    let body;
+    if (list.length === 0) {
+      const searched = kw && all.length > 0;
+      body = '' +
+        '<div class="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-16 text-center">' +
+          '<span class="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">' +
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>' +
+          "</span>" +
+          '<p class="mt-4 text-base font-medium">' + (searched ? "没有匹配的课程" : emptyText[0]) + "</p>" +
+          '<p class="mt-1 max-w-sm text-sm text-muted-foreground">' + (searched ? "换个关键词，或清空检索条件再试。" : emptyText[1]) + "</p>" +
+          (searched
+            ? '<button type="button" data-clear="mykeyword" class="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground">清空检索</button>'
+            : '<button type="button" data-view="list" class="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">去挑课程</button>') +
+        "</div>";
+    } else {
+      body = '<div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">' + list.map(courseCard).join("") + "</div>";
+    }
+
+    return '' +
+      pageBanner(
+        "我的课程",
+        "按学员关系分类统计你的课程进度，数量统计全部课程，不随筛选与分页变化。"
+      ) +
+      /* Tab 行：左侧分类 Tab + 右侧快速检索 */
+      '<div class="flex flex-wrap items-center justify-between gap-4 pb-3">' +
+        '<div class="flex items-center gap-2 sm:gap-4" role="tablist" aria-label="我的课程分类">' +
+          tabBtn("studying") + tabBtn("completed") + tabBtn("favorite") +
+        "</div>" +
+        '<div class="relative flex w-full items-center sm:w-64">' +
+          '<span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">' +
+            icon("search", "size-4") +
+          "</span>" +
+          '<input id="my-kw" type="search" value="' + esc(state.myKeyword) + '" placeholder="在已选课程中快速检索…" aria-label="在已选课程中快速检索" class="h-10 w-full rounded-lg border border-transparent bg-muted py-1.5 pl-9 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/20" />' +
+          (state.myKeyword.trim()
+            ? '<button type="button" data-clear="mykeyword" aria-label="清除检索词" class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground transition-colors hover:text-foreground">' + icon("x", "size-4") + "</button>"
+            : "") +
+        "</div>" +
+      "</div>" +
+      '<div role="tabpanel" id="my-panel" aria-labelledby="mytab-' + tab + '">' + body + "</div>";
+  }
+
+  /* 右侧信息块：浅底方块 + 右上角小图标 + 大数字 / 小单位 */
+  function statBox(label, value, unit, iconName) {
+    return '<div class="rounded-xl bg-muted p-3.5">' +
+      '<div class="flex items-center justify-between text-xs text-muted-foreground">' +
+        "<span>" + label + "</span>" +
+        icon(iconName, "size-4 text-primary") +
+      "</div>" +
+      '<div class="mt-2 text-2xl font-semibold tabular-nums">' + value +
+        (unit ? ' <span class="whitespace-nowrap text-sm font-normal text-muted-foreground">' + unit + "</span>" : "") +
+      "</div>" +
+    "</div>";
+  }
+
+  function renderDetail() {
+    const c = COURSES.filter(function (x) { return x.id === state.selectedId; })[0];
+    if (!c) {
+      return '<div class="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-16 text-center">' +
+        '<span class="grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">' +
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>' +
+        "</span>" +
+        '<p class="mt-4 text-base font-medium">课程不存在或已下架</p>' +
+        '<p class="mt-1 max-w-sm text-sm text-muted-foreground">该课程可能已被移除，或你没有访问权限。</p>' +
+        '<button type="button" data-view="list" class="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground">返回课程中心</button>' +
+      "</div>";
+    }
+
+    const tone = CAT_TONE[c.cat];
+    const chapters = buildChapters(c);
+    const totalMinutes = chapters.reduce(function (sum, ch) { return sum + ch.minutes; }, 0);
+    const sectionCount = chapters.reduce(function (sum, ch) { return sum + ch.sections.length; }, 0);
+    const enrolled = c.status === "studying" || c.status === "completed";
+
+    const chapterRows = chapters.map(function (ch, ci) {
+      const open = !!state.expanded[ch.id];
+      const num = (ci + 1 < 10 ? "0" : "") + (ci + 1);
+      return '' +
+        '<div class="overflow-hidden rounded-xl border border-border bg-muted">' +
+          '<button type="button" data-chapter="' + ch.id + '" aria-expanded="' + (open ? "true" : "false") + '" class="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-accent">' +
+            '<span class="flex min-w-0 items-center gap-3">' +
+              '<span class="grid size-7 shrink-0 place-items-center rounded-md text-xs font-bold tabular-nums ' +
+                (open ? "bg-primary text-primary-foreground" : "bg-card text-foreground") + '">' + num + "</span>" +
+              '<span class="min-w-0 truncate text-base font-semibold">' + ch.title + "</span>" +
+            "</span>" +
+            '<span class="flex shrink-0 items-center gap-3">' +
+              /* 课时信息：右侧浅底块（参考稿「已开放预览」标签的形态） */
+              '<span class="rounded-md bg-card px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">' +
+                ch.sections.length + " 个课时 · 共 " + ch.minutes + " 分钟" +
+              "</span>" +
+              icon("down", "size-4 shrink-0 text-muted-foreground transition-transform duration-300 " + (open ? "rotate-180" : "")) +
+            "</span>" +
+          "</button>" +
+          (open
+            ? '<ul class="space-y-2 px-5 pb-4 pt-1">' +
+              ch.sections.map(function (s, si) {
+                return '<li class="flex items-center justify-between gap-4 rounded-lg bg-card p-3.5">' +
+                  '<span class="flex min-w-0 items-center gap-3">' +
+                    '<span class="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">' + playIcon("size-3.5") + "</span>" +
+                    '<span class="truncate text-sm font-medium">节 ' + (ci + 1) + "." + (si + 1) + "：" + esc(s.title) + "</span>" +
+                  "</span>" +
+                  '<span class="flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">' +
+                    icon("clock", "size-3.5") + s.minutes + " 分钟" +
+                  "</span>" +
+                "</li>";
+              }).join("") +
+              "</ul>"
+            : "") +
+        "</div>";
+    }).join("");
+
+    const enrollBtn = enrolled
+      ? '<button type="button" disabled class="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-muted px-4 py-2.5 text-sm font-medium text-muted-foreground">' +
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M20 6 9 17l-5-5"/></svg>' +
+          (c.status === "completed" ? "已完成 · 学习中" : "已报名 · 学习中") +
+        "</button>"
+      : '<button type="button" data-enroll="' + c.id + '" class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90">' +
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M20 6 9 17l-5-5"/></svg>' +
+          "立即报名" +
+        "</button>";
+
+    return '' +
+      /* 顶部返回条：返回课程列表（页内导航，框架 Header 的面包屑仍在） */
+      '<div class="mb-5">' +
+        '<button type="button" data-view="list" class="group inline-flex items-center gap-2 rounded-lg bg-accent px-3.5 py-1.5 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent/70">' +
+          icon("back", "size-[18px] text-primary transition-transform duration-200 group-hover:-translate-x-0.5") +
+          "返回课程列表" +
+        "</button>" +
+      "</div>" +
+      '<div class="grid items-start gap-6 lg:grid-cols-12">' +
+        '<div class="space-y-6 lg:col-span-8">' +
+          '<div class="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">' +
+            '<div class="relative aspect-[21/9] w-full overflow-hidden bg-cover-base">' +
+              '<div class="absolute inset-0 ' + tone.cover + '"></div>' +
+              coverArt(c.cat) +
+              /* 底部压暗，保证封面上的白色标题在科技底纹上仍可读 */
+              '<div class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/55 to-transparent"></div>' +
+              '<div class="absolute inset-0 grid place-items-center">' +
+                '<span class="relative z-10 grid size-16 place-items-center rounded-2xl border border-white/20 bg-white/15 backdrop-blur-md">' +
+                  catIcon(c.cat, "size-8 text-white") +
+                "</span>" +
+              "</div>" +
+              '<span class="absolute left-4 top-4 z-20 flex items-center gap-1.5 rounded-xl bg-black/45 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">' +
+                catIcon(c.cat, "size-3.5 " + tone.onCover) +
+                "<span>" + CATS[c.cat].label + "</span>" +
+              "</span>" +
+              '<span class="absolute right-4 top-4 z-20 rounded-xl bg-black/45 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">封面占位图</span>' +
+              /* 封面左下角：课程标题（白色大字） */
+              '<div class="absolute inset-x-0 bottom-0 z-20 p-6">' +
+                '<h1 class="max-w-2xl text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-md">' + esc(c.title) + "</h1>" +
+              "</div>" +
+            "</div>" +
+          "</div>" +
+          '<section class="rounded-2xl border border-border bg-card p-6 shadow-xs">' +
+            '<div class="flex items-center gap-3">' +
+              '<span class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-primary">' +
+                icon("book", "size-5") +
+              "</span>" +
+              '<h2 class="text-xl font-semibold">课程简介</h2>' +
+            "</div>" +
+            '<p class="mt-4 text-sm leading-relaxed text-muted-foreground">' +
+              "本课程围绕「" + esc(c.title) + "」展开，按章 → 节两级组织，共 " + chapters.length + " 章 " + sectionCount + " 节。课程面向公司内部研发与业务同学，" +
+              "内容以现行制度与工程实践为准，配套章节练习与自查清单；学完可完成对应的内部认证考核。" +
+            "</p>" +
+            '<button type="button" data-toggle-desc class="mt-2 flex items-center gap-1 text-xs font-semibold text-primary">展开完整简介' +
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3"><path d="m6 9 6 6 6-6"/></svg>' +
+            "</button>" +
+          "</section>" +
+          '<section class="rounded-2xl border border-border bg-card p-6 shadow-xs">' +
+            '<div class="flex items-center gap-3">' +
+              '<span class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-primary">' +
+                icon("timeline", "size-5") +
+              "</span>" +
+              '<div>' +
+                '<h2 class="text-xl font-semibold">章节大纲</h2>' +
+                '<p class="mt-0.5 text-xs text-muted-foreground">共 ' + chapters.length + " 章 · " + sectionCount + " 节 · " + fmtDuration(totalMinutes) + "</p>" +
+              "</div>" +
+            "</div>" +
+            '<div class="mt-5 space-y-4">' + chapterRows + "</div>" +
+          "</section>" +
+        "</div>" +
+        '<aside class="lg:col-span-4">' +
+          '<div class="rounded-2xl border border-border bg-card p-5 shadow-xs lg:sticky lg:top-6">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<span class="rounded border ' + tone.badge + ' px-2 py-0.5 text-xs font-semibold">' + CATS[c.cat].label + "</span>" +
+              '<span class="rounded border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">' + DIFFS[c.diff] + "</span>" +
+            "</div>" +
+            '<h1 class="mt-3 text-xl font-semibold leading-snug">' + esc(c.title) + "</h1>" +
+            '<p class="mt-1.5 flex items-center gap-2 text-sm text-muted-foreground">' +
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' +
+              esc(c.instructor) + '<span class="text-border">·</span>' + esc(c.dept) +
+            "</p>" +
+            '<div class="mt-4 grid grid-cols-2 gap-3">' +
+              statBox("总时长", (totalMinutes / 60).toFixed(1), "小时", "clock") +
+              statBox("学习人数", c.learners + "", "人", "users") +
+              statBox("章节", chapters.length + "", "章 " + sectionCount + " 节", "layers") +
+              statBox("难度", DIFFS[c.diff], "", "gauge") +
+            "</div>" +
+            '<div class="mt-4 space-y-2.5">' +
+              enrollBtn +
+              '<button type="button" data-fav="' + c.id + '" aria-pressed="' + (c.fav ? "true" : "false") + '" class="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground">' +
+                starIcon(c.fav) +
+                (c.fav ? "已收藏" : "收藏课程") +
+              "</button>" +
+            "</div>" +
+            '<p class="mt-4 flex items-start gap-2 rounded-lg border border-border bg-muted p-3 text-xs leading-relaxed text-muted-foreground">' +
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 size-4 shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>' +
+              "<span>在线学习功能本期暂未开放，场景三上线后开放报名学员的「继续学习」入口；当前不提供占位跳转。</span>" +
+            "</p>" +
+          "</div>" +
+        "</aside>" +
+      "</div>";
+  }
+
+  // ============================================================
+  // 渲染
+  // ============================================================
+  function render() {
+    const panes = {
+      ready: document.getElementById("pane-ready"),
+      loading: document.getElementById("pane-loading"),
+      empty: document.getElementById("pane-empty"),
+      error: document.getElementById("pane-error")
+    };
+    Object.keys(panes).forEach(function (key) {
+      const pane = panes[key];
+      pane.setAttribute("data-show", key === state.demo ? "true" : "false");
+    });
+
+    document.getElementById("module-tabs").setAttribute("data-show", state.view === "detail" ? "false" : "true");
+
+    document.querySelectorAll(".module-tab").forEach(function (tab) {
+      const active = tab.dataset.view === state.view || (state.view === "detail" && tab.dataset.view === "list");
+      tab.classList.toggle("text-primary", active);
+      tab.classList.toggle("text-muted-foreground", !active);
+      const bar = tab.querySelector("[data-tab-bar]");
+      if (bar) bar.classList.toggle("hidden", !active);
+    });
+
+    const crumb = document.getElementById("breadcrumb");
+    if (state.view === "detail") {
+      crumb.innerHTML =
+        '<span class="transition-colors hover:text-foreground">首页</span>' +
+        '<span class="text-xs text-muted-foreground/60">/</span>' +
+        '<button type="button" data-view="list" class="transition-colors hover:text-foreground">课程中心</button>' +
+        '<span class="text-xs text-muted-foreground/60">/</span>' +
+        '<span class="font-medium text-foreground">课程详情</span>';
+    } else {
+      crumb.innerHTML =
+        '<span class="transition-colors hover:text-foreground">首页</span>' +
+        '<span class="text-xs text-muted-foreground/60">/</span>' +
+        '<span class="font-medium text-foreground">课程中心</span>';
+    }
+
+    if (state.demo === "ready") {
+      if (state.view === "my") viewRoot.innerHTML = renderMy();
+      else if (state.view === "detail") viewRoot.innerHTML = renderDetail();
+      else viewRoot.innerHTML = renderList();
+    }
+
+    if (state.demo === "ready") {
+      // 视图切换后再写 URL，避免被同步逻辑覆盖
+      setTimeout(function () { syncUrl(); }, 0);
+    }
+  }
+
+  // ============================================================
+  // Toast 反馈
+  // ============================================================
+  let toastTimer = null;
+  function toast(message, tone) {
+    const el = document.getElementById("toast");
+    const color = tone === "error" ? "text-destructive" : "text-chart-2";
+    const icon = tone === "error"
+      ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>'
+      : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M20 6 9 17l-5-5"/></svg>';
+    el.className = "pointer-events-none fixed bottom-6 right-6 z-50 items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground shadow-lg";
+    el.innerHTML = '<span class="' + color + '">' + icon + "</span>" + message;
+    el.setAttribute("data-show", "true");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.setAttribute("data-show", "false"); }, 2600);
+  }
+
+  // ============================================================
+  // 事件
+  // ============================================================
+  document.addEventListener("click", function (e) {
+    const target = e.target.closest("[data-view],[data-filter],[data-clear],[data-page],[data-open],[data-fav],[data-enroll],[data-chapter],[data-mytab],[data-toggle-desc]");
+    if (!target) return;
+
+    if (target.dataset.view) {
+      state.view = target.dataset.view;
+      if (state.view === "list") state.selectedId = null;
+      render();
+      return;
+    }
+    if (target.dataset.mytab) {
+      state.myTab = target.dataset.mytab;
+      render();
+      return;
+    }
+    if (target.dataset.filter) {
+      const key = target.dataset.filter;
+      const value = target.dataset.value;
+      state[key] = state[key] === value ? "all" : value;  // 再次点击取消筛选
+      state.page = 1;                                     // 筛选变化回到第 1 页
+      render();
+      return;
+    }
+    if (target.dataset.clear) {
+      const key = target.dataset.clear;
+      if (key === "all") {
+        state.keyword = ""; state.category = "all"; state.difficulty = "all";
+      } else if (key === "keyword") {
+        state.keyword = "";
+      } else if (key === "category") {
+        state.category = "all";
+      } else if (key === "difficulty") {
+        state.difficulty = "all";
+      } else if (key === "mykeyword") {
+        state.myKeyword = "";
+      }
+      state.page = 1;
+      render();
+      if (key === "mykeyword") {
+        const input = document.getElementById("my-kw");
+        if (input) input.focus();
+      }
+      return;
+    }
+    if (target.dataset.page) {
+      const n = parseInt(target.dataset.page, 10);
+      if (!isNaN(n) && n >= 1) { state.page = n; render(); }
+      return;
+    }
+    if (target.dataset.open) {
+      state.selectedId = parseInt(target.dataset.open, 10);
+      state.view = "detail";
+      state.expanded = {};
+      render();
+      return;
+    }
+    if (target.dataset.chapter) {
+      const id = target.dataset.chapter;
+      state.expanded[id] = !state.expanded[id];
+      render();
+      return;
+    }
+    if (target.dataset.fav) {
+      const id = parseInt(target.dataset.fav, 10);
+      const c = COURSES.filter(function (x) { return x.id === id; })[0];
+      if (!c) return;
+      c.fav = !c.fav;
+      toast(c.fav ? "已收藏《" + c.title + "》" : "已取消收藏《" + c.title + "》");
+      render();
+      return;
+    }
+    if (target.dataset.enroll) {
+      const id = parseInt(target.dataset.enroll, 10);
+      const c = COURSES.filter(function (x) { return x.id === id; })[0];
+      if (!c) return;
+      target.disabled = true;
+      target.textContent = "报名中……";
+      setTimeout(function () {
+        c.status = c.status === "completed" ? "completed" : "studying";
+        toast("报名成功，已加入「学习中」");
+        render();
+      }, 600);
+      return;
+    }
+    if (target.dataset.toggleDesc) {
+      target.innerHTML = "收起简介";
+    }
+  });
+
+  // 搜索输入（防抖）：#kw = 全部课程检索，#my-kw = 我的课程快速检索
+  let kwTimer = null;
+  let myKwTimer = null;
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "kw") {
+      const value = e.target.value;
+      if (kwTimer) clearTimeout(kwTimer);
+      kwTimer = setTimeout(function () {
+        state.keyword = value;
+        state.page = 1;
+        render();
+        const input = document.getElementById("kw");
+        if (input) { input.focus(); input.setSelectionRange(value.length, value.length); }
+      }, 300);
+      return;
+    }
+    if (e.target.id === "my-kw") {
+      const value = e.target.value;
+      if (myKwTimer) clearTimeout(myKwTimer);
+      myKwTimer = setTimeout(function () {
+        state.myKeyword = value;
+        render();
+        const input = document.getElementById("my-kw");
+        if (input) { input.focus(); input.setSelectionRange(value.length, value.length); }
+      }, 300);
+    }
+  });
+
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "sort") return;
+    state.sort = e.target.value;
+    state.page = 1;
+    render();
+  });
+
+  // ============================================================
+  // 侧栏折叠（沿用 app-shell.html 交互）
+  // ============================================================
+  const sidebar = document.getElementById("sidebar");
+  const headerBrand = document.getElementById("header-brand");
+  const brandText = document.getElementById("brand-text");
+  const labels = document.querySelectorAll(".nav-label");
+  const items = document.querySelectorAll(".nav-item");
+  const panelIcon = document.getElementById("icon-panel");
+  const KEY = "ts-demo-sidebar-collapsed";
+
+  function setCollapsed(collapsed) {
+    sidebar.classList.toggle("w-72", !collapsed);
+    sidebar.classList.toggle("w-20", collapsed);
+    headerBrand.classList.toggle("w-72", !collapsed);
+    headerBrand.classList.toggle("px-6", !collapsed);
+    headerBrand.classList.toggle("w-20", collapsed);
+    headerBrand.classList.toggle("px-0", collapsed);
+    headerBrand.classList.toggle("justify-center", collapsed);
+    brandText.classList.toggle("hidden", collapsed);
+    labels.forEach(function (el) { el.classList.toggle("hidden", collapsed); });
+    items.forEach(function (el) {
+      el.classList.toggle("justify-center", collapsed);
+      el.classList.toggle("px-3", !collapsed);
+      el.classList.toggle("px-0", collapsed);
+    });
+    panelIcon.innerHTML = collapsed
+      ? '<path d="M9 3v18"/><path d="m16 15-3-3 3-3"/><path d="M5 3v18"/>'
+      : '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>';
+    document.getElementById("toggle-sidebar").setAttribute("aria-label", collapsed ? "展开菜单" : "折叠菜单");
+    try { localStorage.setItem(KEY, collapsed ? "1" : "0"); } catch (err) {}
+  }
+
+  const stored = (function () { try { return localStorage.getItem(KEY); } catch (err) { return null; } })();
+  setCollapsed(stored === "1");
+  document.getElementById("toggle-sidebar").addEventListener("click", function () {
+    setCollapsed(!sidebar.classList.contains("w-20"));
+  });
+
+  const tip = document.getElementById("nav-tip");
+  items.forEach(function (item) {
+    item.addEventListener("mouseenter", function () {
+      if (!sidebar.classList.contains("w-20")) return;
+      const label = item.querySelector(".nav-label");
+      if (!label) return;
+      const r = item.getBoundingClientRect();
+      tip.textContent = label.textContent.trim();
+      tip.style.left = r.right + 8 + "px";
+      tip.style.top = r.top + r.height / 2 - 14 + "px";
+      tip.classList.remove("hidden");
+    });
+    item.addEventListener("mouseleave", function () { tip.classList.add("hidden"); });
+  });
+
+  // ============================================================
+  // 主题切换
+  // ============================================================
+  const root = document.documentElement;
+  const sun = document.getElementById("icon-sun");
+  const moon = document.getElementById("icon-moon");
+  const storedTheme = (function () { try { return localStorage.getItem("ts-demo-theme"); } catch (err) { return null; } })();
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  let theme = storedTheme || (prefersDark ? "dark" : "light");
+
+  function applyTheme() {
+    root.classList.toggle("dark", theme === "dark");
+    sun.classList.toggle("hidden", theme !== "dark");
+    moon.classList.toggle("hidden", theme === "dark");
+    try { localStorage.setItem("ts-demo-theme", theme); } catch (err) {}
+  }
+  document.getElementById("toggle-theme").addEventListener("click", function () {
+    theme = theme === "dark" ? "light" : "dark";
+    applyTheme();
+  });
+  applyTheme();
+
+  // ============================================================
+  // 用户菜单
+  // ============================================================
+  const userBtn = document.getElementById("user-btn");
+  const userMenu = document.getElementById("user-menu");
+  userBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    userMenu.classList.toggle("hidden");
+  });
+  document.addEventListener("click", function () { userMenu.classList.add("hidden"); });
+
+  // ============================================================
+  // 内容区状态切换（原型演示）
+  // ============================================================
+  const stateBtns = document.querySelectorAll(".state-btn");
+  function setDemo(stateName) {
+    state.demo = stateName;
+    stateBtns.forEach(function (b) {
+      const active = b.dataset.state === stateName;
+      b.classList.toggle("bg-card", active);
+      b.classList.toggle("text-primary", active);
+      b.classList.toggle("shadow-xs", active);
+      b.classList.toggle("text-muted-foreground", !active);
+    });
+    render();
+  }
+  stateBtns.forEach(function (b) {
+    b.addEventListener("click", function () { setDemo(b.dataset.state); });
+  });
+
+  // ============================================================
+  // 初始化
+  // ============================================================
+  readUrl();
+  render();
+</script>
+</body>
+</html>

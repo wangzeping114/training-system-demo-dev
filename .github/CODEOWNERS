@@ -1,0 +1,18 @@
+# GitHub 版 CODEOWNERS（镜像；当前仓库托管在 CodeUp，实际生效的是根目录 CODEOWNERS）
+# 若将来迁移到 GitHub，请确认该邮箱已添加到 GitHub 账号；或改为 @org/team 格式。
+
+# 默认所有者
+*                              kimiyang@apjcorp.com
+
+# 工件、策略与模板
+/specs/                        kimiyang@apjcorp.com
+/docs/policy/                  kimiyang@apjcorp.com
+/docs/templates/               kimiyang@apjcorp.com
+
+# AI 配置资产
+/.github/                      kimiyang@apjcorp.com
+/AGENTS.md                     kimiyang@apjcorp.com
+
+# 高风险路径：认证与数据持久化
+/apps/api/src/TrainingSystem.Api/                       kimiyang@apjcorp.com
+/apps/api/src/TrainingSystem.Infrastructure/Persistence/  kimiyang@apjcorp.com

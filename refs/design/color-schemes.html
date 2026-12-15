@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>配色方案对比 · TrainingSystem 学员端</title>
+<link rel="stylesheet" href="./css/app.css" />
+</head>
+<body class="bg-slate-100 font-sans text-slate-900 antialiased">
+
+<!-- ===================== 页面外壳（与方案无关） ===================== -->
+<header class="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+  <div class="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-6 py-3">
+    <div>
+      <h1 class="text-base font-semibold tracking-tight">配色方案对比 · TrainingSystem 学员端</h1>
+      <p class="text-sm text-slate-500">Tailwind CSS v4 + shadcn/ui 令牌结构 · 每套方案含应用框架 / 登录页预览与完整令牌表</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="global-dark" type="button"
+        class="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">
+        <span id="global-dark-icon"></span><span id="global-dark-label">切换深色</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-[1400px] space-y-8 px-6 py-8">
+  <section class="rounded-xl border border-slate-200 bg-white p-5">
+    <h2 class="text-base font-semibold">怎么读这份对比</h2>
+    <p class="mt-2 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+      选型结论（2026-11-26）：采用 <strong>方案 A · 石墨蓝</strong>（深色侧栏 + 白字）；侧栏 240px 常驻可折叠到 64px；登录页改为左品牌右表单双栏。其余三套保留为备选。
+    </p>
+    <ul class="mt-2 grid gap-1.5 text-sm leading-relaxed text-slate-600 md:grid-cols-2">
+      <li>· 每套方案都给出<strong class="font-medium text-slate-800">应用框架</strong>（顶部 Header + 左侧带图标菜单 + 右侧内容区）与<strong class="font-medium text-slate-800">登录页</strong>两个真实场景的预览，不是抽象色卡。</li>
+      <li>· 预览内的颜色全部来自 <code class="rounded bg-slate-100 px-1 py-0.5">src/theme.css</code> 的令牌，不含任何硬编码色值，改令牌即改全局。</li>
+      <li>· 顶部按钮切换浅色 / 深色；令牌表同时列出两套值，深色是独立一套，不是简单反色。</li>
+      <li>· 选定方案后，该方案的令牌块会整体搬进 <code class="rounded bg-slate-100 px-1 py-0.5">apps/web/src/index.css</code>，HTML 类名原样复用。</li>
+    </ul>
+  </section>
+
+  <div id="schemes" class="space-y-8"></div>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-5">
+    <h2 class="text-base font-semibold">选型建议</h2>
+    <div class="mt-3 grid gap-4 md:grid-cols-3">
+      <div class="rounded-lg border border-slate-200 p-3">
+        <p class="text-sm font-semibold text-slate-800">想要什么</p>
+        <ul class="mt-1.5 space-y-1 text-sm leading-relaxed text-slate-600">
+          <li>· 稳、最像主流企业学习平台 → <strong>A</strong></li>
+          <li>· 品牌感强、界面有记忆点 → <strong>B</strong></li>
+          <li>· 亲和清新、弱化后台感 → <strong>C</strong></li>
+          <li>· 极简克制、不要品牌色 → <strong>D</strong></li>
+        </ul>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-3">
+        <p class="text-sm font-semibold text-slate-800">Demo 阶段的取舍</p>
+        <ul class="mt-1.5 space-y-1 text-sm leading-relaxed text-slate-600">
+          <li>· 深色侧栏（B）视觉冲击大，但截图与评审时更抢镜，细节错误更显眼。</li>
+          <li>· 主色只出现在按钮、选中项、进度条、图表主序列四处，避免满屏品牌色。</li>
+          <li>· 图表用 <code class="rounded bg-slate-100 px-1 py-0.5">--chart-1..5</code>，与主色同族但可区分。</li>
+        </ul>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-3">
+        <p class="text-sm font-semibold text-slate-800">还没定的</p>
+        <ul class="mt-1.5 space-y-1 text-sm leading-relaxed text-slate-600">
+          <li>· 侧栏形态：常驻 240px / 可折叠 64px（只留图标）。</li>
+          <li>· 登录页形态：左品牌区 + 右表单区双栏；左侧品牌面板为<strong class="font-medium text-slate-800">全局固定深色</strong>，不参与方案对比，这里只展示右侧表单区。</li>
+          <li>· 是否有公司 Logo 与品牌辅助色（有则主色可再微调）。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== 模板：应用框架 ===================== -->
+<template id="tpl-shell">
+  <div class="flex h-[430px] overflow-hidden rounded-lg border border-border bg-background text-foreground">
+    <!-- 左侧菜单 -->
+    <aside class="flex w-[188px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <div class="flex h-12 items-center gap-2 border-b border-sidebar-border px-3">
+        <span class="grid size-7 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></svg>
+        </span>
+        <span class="truncate text-base font-semibold tracking-tight">培训中心</span>
+      </div>
+
+      <nav class="flex-1 space-y-4 overflow-hidden p-2">
+        <div class="space-y-0.5">
+          <p class="px-2 pb-1 text-xs font-medium text-muted-foreground data-[deep-sidebar=true]:text-sidebar-foreground/55">学习</p>
+          <a class="flex items-center gap-2 rounded-md bg-sidebar-accent px-2 py-1.5 text-sm font-medium text-sidebar-accent-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+            工作台
+          </a>
+          <a class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            课程中心
+          </a>
+          <a class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+            在线学习
+          </a>
+          <a class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+            在线考试
+          </a>
+        </div>
+
+        <div class="space-y-0.5">
+          <p class="px-2 pb-1 text-xs font-medium text-muted-foreground data-[deep-sidebar=true]:text-sidebar-foreground/55">我的</p>
+          <a class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="8" height="20" x="6" y="2" rx="1"/></svg>
+            学习笔记
+          </a>
+          <a class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            个人中心
+          </a>
+        </div>
+      </nav>
+
+      <div class="border-t border-sidebar-border p-2">
+        <a class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          帮助中心
+        </a>
+      </div>
+    </aside>
+
+    <!-- 右侧：Header + 内容区 -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
+        <div class="flex items-center gap-2 text-sm text-muted-foreground">
+          <span>首页</span>
+          <span class="text-muted-foreground/60">/</span>
+          <span class="font-medium text-foreground">工作台</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="flex h-8 w-44 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm text-muted-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            搜索课程 / 公告
+          </div>
+          <button class="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" type="button">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+          </button>
+          <span class="mx-0.5 h-5 w-px bg-border"></span>
+          <div class="flex items-center gap-2">
+            <span class="grid size-8 place-items-center rounded-full bg-primary text-sm font-medium text-primary-foreground">张</span>
+            <span class="hidden text-sm text-foreground sm:inline">张伟</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 text-muted-foreground"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+        </div>
+      </header>
+
+      <main class="min-h-0 flex-1 overflow-hidden bg-background p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-semibold tracking-tight">下午好，张伟</h3>
+            <p class="text-sm text-muted-foreground">本周还有 3 门课程待完成，1 场考试待参加</p>
+          </div>
+          <span class="rounded-md bg-accent px-2.5 py-1 text-sm font-medium text-accent-foreground">查看学习计划</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-lg border border-border bg-card p-3">
+            <div class="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              本周学习时长
+            </div>
+            <p class="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">3.5<span class="ml-1 text-sm font-normal text-muted-foreground">小时</span></p>
+            <p class="mt-0.5 text-xs text-muted-foreground">较上周 +24%</p>
+          </div>
+          <div class="rounded-lg border border-border bg-card p-3">
+            <div class="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></svg>
+              本周完成课程
+            </div>
+            <p class="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">2<span class="ml-1 text-sm font-normal text-muted-foreground">门</span></p>
+            <p class="mt-0.5 text-xs text-muted-foreground">目标 4 门</p>
+          </div>
+          <div class="rounded-lg border border-border bg-card p-3">
+            <div class="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+              待考试
+            </div>
+            <p class="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">1<span class="ml-1 text-sm font-normal text-muted-foreground">场</span></p>
+            <p class="mt-0.5 text-xs text-muted-foreground">截止 11-30</p>
+          </div>
+        </div>
+
+        <div class="mt-3 rounded-lg border border-border bg-card p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <p class="text-sm font-semibold">待学课程</p>
+            <span class="text-xs text-primary">全部 →</span>
+          </div>
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-3">
+              <span class="grid size-8 shrink-0 place-items-center rounded-md bg-chart-1/12 text-chart-1">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="truncate text-sm font-medium">信息安全意识与数据合规</p>
+                  <span class="text-xs tabular-nums text-muted-foreground">68%</span>
+                </div>
+                <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div class="h-full w-[68%] rounded-full bg-primary"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="grid size-8 shrink-0 place-items-center rounded-md bg-chart-2/12 text-chart-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="truncate text-sm font-medium">微服务架构设计与 API 契约</p>
+                  <span class="text-xs tabular-nums text-muted-foreground">25%</span>
+                </div>
+                <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div class="h-full w-[25%] rounded-full bg-primary"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="grid size-8 shrink-0 place-items-center rounded-md bg-chart-3/12 text-chart-3">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M12 3a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"/><path d="M12 12a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2Z"/><path d="m19 5 2 2"/><path d="m3 17 2 2"/><path d="m19 19 2-2"/><path d="m3 7 2-2"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="truncate text-sm font-medium">AI 辅助编码实践：从提示词到可维护代码</p>
+                  <span class="text-xs tabular-nums text-muted-foreground">40%</span>
+                </div>
+                <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div class="h-full w-[40%] rounded-full bg-primary"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</template>
+
+<!-- ===================== 模板：登录页（表单区 / 右侧） ===================== -->
+<template id="tpl-login">
+  <div class="flex h-[380px] items-center justify-center rounded-lg border border-border bg-background p-6">
+    <div class="w-full max-w-[300px] space-y-4">
+      <div class="space-y-2">
+        <span class="grid size-9 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <h3 class="text-xl font-bold tracking-tight">欢迎登录企业培训中心</h3>
+        <p class="text-sm text-muted-foreground">使用企业内部统一账号（SSO / LDAP）进行认证</p>
+      </div>
+
+      <div class="flex rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground">
+        <span class="flex-1 rounded-md bg-card px-2 py-1.5 text-center font-semibold text-foreground shadow-sm">账号密码登录</span>
+        <span class="flex-1 px-2 py-1.5 text-center">企业微信</span>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold">登录账号</span>
+          <span class="text-[11px] text-muted-foreground">支持内部邮箱前缀</span>
+        </div>
+        <div class="flex h-9 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm text-muted-foreground">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          请输入账号
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold">登录密码</span>
+          <span class="text-xs text-primary">忘记密码？</span>
+        </div>
+        <div class="flex h-9 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm text-muted-foreground">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          请输入您的账号密码
+        </div>
+      </div>
+
+      <div class="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+        立即登录
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </div>
+
+      <div class="flex items-start gap-2 rounded-lg border border-primary/15 bg-primary/5 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 size-3.5 shrink-0 text-primary"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        内部账号由人力资源及技术学院统一分配；连续 5 次失败将临时锁定账号 15 分钟。
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  // ---------------------------------------------------------------- 方案元信息
+  const SCHEMES = [
+    {
+      id: "a",
+      badge: "A",
+      name: "石墨蓝 Graphite Blue",
+      selected: true,
+      deepSidebar: true,
+      position: "中性冷灰 + 单一品牌蓝，深色侧栏（白字）+ 浅灰内容底",
+      best: "想稳、想让 Demo 看起来像主流企业学习平台",
+      tradeoff: "品牌识别度最弱，靠图标与排版撑气质",
+      swatch: ["--primary", "--accent", "--sidebar", "--sidebar-accent", "--chart-1", "--chart-4"]
+    },
+    {
+      id: "b",
+      badge: "B",
+      name: "深海靛 Deep Indigo",
+      position: "靛紫主色 + 深色侧栏，亮色内容区",
+      deepSidebar: true,
+      best: "想要品牌感和记忆点，界面看起来更“产品化”",
+      tradeoff: "深色侧栏与内容区对比强，细节错位在评审时更显眼",
+      swatch: ["--primary", "--accent", "--sidebar", "--sidebar-accent", "--chart-1", "--chart-4"]
+    },
+    {
+      id: "c",
+      badge: "C",
+      name: "松石青 Teal Academy",
+      position: "青绿主色 + 冷调中性色，浅青侧栏",
+      best: "想要亲和清新，突出“学员”而非“后台”",
+      tradeoff: "青绿在低亮度屏幕上对比略弱，正文可读性需复核",
+      swatch: ["--primary", "--accent", "--sidebar", "--sidebar-accent", "--chart-1", "--chart-4"]
+    },
+    {
+      id: "d",
+      badge: "D",
+      name: "墨与琥珀 Ink & Amber",
+      position: "近黑主色 + 琥珀强调色，shadcn 原生基调",
+      best: "想要克制高级，不强调品牌色的工具型界面",
+      tradeoff: "几乎没有品牌色，登录页与内部页都偏“冷”",
+      swatch: ["--primary", "--accent", "--sidebar", "--sidebar-accent", "--chart-1", "--chart-4"]
+    }
+  ];
+
+  const TOKEN_ROWS = [
+    "--background", "--foreground", "--card", "--card-foreground",
+    "--primary", "--primary-foreground", "--secondary", "--secondary-foreground",
+    "--muted", "--muted-foreground", "--accent", "--accent-foreground",
+    "--destructive", "--border", "--input", "--ring",
+    "--sidebar", "--sidebar-foreground", "--sidebar-primary", "--sidebar-primary-foreground",
+    "--sidebar-accent", "--sidebar-accent-foreground", "--sidebar-border", "--sidebar-ring",
+    "--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"
+  ];
+
+  const TOKEN_LABEL = {
+    "--background": "页面底色",
+    "--foreground": "正文",
+    "--card": "卡片底色",
+    "--card-foreground": "卡片正文",
+    "--primary": "主色（按钮/选中）",
+    "--primary-foreground": "主色上的文字",
+    "--secondary": "次级底色",
+    "--secondary-foreground": "次级文字",
+    "--muted": "弱化底色（进度槽）",
+    "--muted-foreground": "弱化文字",
+    "--accent": "强调底色（悬停/标签）",
+    "--accent-foreground": "强调文字",
+    "--destructive": "危险色",
+    "--border": "描边",
+    "--input": "输入框描边",
+    "--ring": "焦点环",
+    "--sidebar": "侧栏底色",
+    "--sidebar-foreground": "侧栏文字",
+    "--sidebar-primary": "侧栏主色",
+    "--sidebar-primary-foreground": "侧栏主色上的文字",
+    "--sidebar-accent": "侧栏选中底色",
+    "--sidebar-accent-foreground": "侧栏选中文字",
+    "--sidebar-border": "侧栏描边",
+    "--sidebar-ring": "侧栏焦点环",
+    "--chart-1": "图表序列 1",
+    "--chart-2": "图表序列 2",
+    "--chart-3": "图表序列 3",
+    "--chart-4": "图表序列 4",
+    "--chart-5": "图表序列 5"
+  };
+
+  // ------------------------------------------------------ 从 CSS 令牌读实际值
+  function readTokens(schemeId, dark) {
+    const probe = document.createElement("div");
+    probe.className = "scheme-" + schemeId + (dark ? " dark" : "");
+    probe.style.cssText = "position:absolute;left:-99999px;top:0;width:1px;height:1px;";
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    const out = {};
+    TOKEN_ROWS.forEach(function (name) {
+      out[name] = cs.getPropertyValue(name).trim();
+    });
+    probe.remove();
+    return out;
+  }
+
+  function renderTokens(schemeId) {
+    const light = readTokens(schemeId, false);
+    const dark = readTokens(schemeId, true);
+    const rows = TOKEN_ROWS.map(function (name) {
+      return (
+        '<tr class="border-b border-slate-100 last:border-b-0">' +
+        '<td class="py-1.5 pr-3 align-top"><code class="text-xs text-slate-700">' + name + '</code>' +
+        '<span class="ml-1.5 text-xs text-slate-400">' + (TOKEN_LABEL[name] || "") + '</span></td>' +
+        '<td class="py-1.5 pr-3 align-top"><span class="mr-1.5 inline-block size-3.5 rounded-[4px] border border-slate-200 align-middle" style="background:' + light[name] + '"></span>' +
+        '<code class="text-xs text-slate-600 align-middle">' + light[name] + '</code></td>' +
+        '<td class="py-1.5 align-top"><span class="mr-1.5 inline-block size-3.5 rounded-[4px] border border-slate-200 align-middle" style="background:' + dark[name] + '"></span>' +
+        '<code class="text-xs text-slate-600 align-middle">' + dark[name] + '</code></td>' +
+        '</tr>'
+      );
+    }).join("");
+
+    return (
+      '<details class="mt-3 rounded-lg border border-slate-200 bg-white">' +
+      '<summary class="cursor-pointer select-none px-3 py-2 text-sm font-medium text-slate-700">展开完整令牌表（浅色 / 深色）</summary>' +
+      '<div class="overflow-x-auto px-3 pb-3">' +
+      '<table class="w-full border-collapse text-left">' +
+      '<thead><tr class="border-b border-slate-200 text-xs text-slate-500">' +
+      '<th class="py-1.5 pr-3 font-medium">令牌</th><th class="py-1.5 pr-3 font-medium">浅色</th><th class="py-1.5 font-medium">深色</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div></details>'
+    );
+  }
+
+  function renderSwatches(schemeId) {
+    const light = readTokens(schemeId, false);
+    const dark = readTokens(schemeId, true);
+    const items = SCHEMES.find(function (s) { return s.id === schemeId; }).swatch;
+    return items.map(function (name) {
+      return (
+        '<div class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5">' +
+        '<span class="size-5 shrink-0 rounded-md border border-slate-200" style="background:' + light[name] + '"></span>' +
+        '<span class="text-xs text-slate-600">' + name.replace('--', '') + '</span>' +
+        '<span class="ml-auto size-5 shrink-0 rounded-md border border-slate-200" style="background:' + dark[name] + '"></span>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function cloneInto(node, target) {
+    const frag = node.content.cloneNode(true);
+    target.appendChild(frag);
+  }
+
+  // ------------------------------------------------------------------ 渲染
+  const host = document.getElementById("schemes");
+  SCHEMES.forEach(function (scheme) {
+    const section = document.createElement("section");
+    section.className = "scheme-" + scheme.id + " overflow-hidden rounded-xl border border-slate-200 bg-white";
+    section.setAttribute("data-deep-sidebar", scheme.deepSidebar ? "true" : "false");
+    section.innerHTML =
+      '<div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 p-5">' +
+        '<div class="flex items-start gap-3">' +
+          '<span class="grid size-8 shrink-0 place-items-center rounded-md bg-slate-900 text-base font-semibold text-white">' + scheme.badge + '</span>' +
+          '<div>' +
+            '<h2 class="text-base font-semibold tracking-tight">' + scheme.name +
+              (scheme.selected ? '<span class="ml-2 rounded-full bg-emerald-600 px-2 py-0.5 align-middle text-xs font-medium text-white">已选定</span>' : '') +
+            '</h2>' +
+            '<p class="mt-0.5 text-sm text-slate-500">' + scheme.position + '</p>' +
+            '<p class="mt-1 text-sm text-slate-600">适合：' + scheme.best + '</p>' +
+            '<p class="mt-0.5 text-sm text-slate-400">取舍：' + scheme.tradeoff + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="flex flex-wrap gap-2">' + renderSwatches(scheme.id) + '</div>' +
+      '</div>' +
+      '<div class="space-y-3 p-5">' +
+        '<p class="text-xs font-medium uppercase tracking-wide text-slate-400">应用框架 · 顶部 Header + 左侧菜单 + 内容区</p>' +
+        '<div id="shell-' + scheme.id + '"></div>' +
+        '<p class="pt-2 text-xs font-medium uppercase tracking-wide text-slate-400">登录页 · 表单区（右侧，白底区）</p>' +
+        '<div id="login-' + scheme.id + '"></div>' +
+        renderTokens(scheme.id) +
+      '</div>';
+
+    host.appendChild(section);
+    cloneInto(document.getElementById("tpl-shell"), document.getElementById("shell-" + scheme.id));
+    cloneInto(document.getElementById("tpl-login"), document.getElementById("login-" + scheme.id));
+  });
+
+  // ------------------------------------------------------------ 深浅色切换
+  let dark = false;
+  const btn = document.getElementById("global-dark");
+  const label = document.getElementById("global-dark-label");
+  const btnIcon = document.getElementById("global-dark-icon");
+  const SUN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  const MOON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+  function apply() {
+    document.querySelectorAll(".scheme-a,.scheme-b,.scheme-c,.scheme-d").forEach(function (el) {
+      el.classList.toggle("dark", dark);
+    });
+    label.textContent = dark ? "切换浅色" : "切换深色";
+    btnIcon.innerHTML = dark ? SUN : MOON;
+  }
+  btn.addEventListener("click", function () { dark = !dark; apply(); });
+  apply();
+</script>
+</body>
+</html>

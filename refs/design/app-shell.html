@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN" class="scheme-a">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>应用框架 · 企业培训中心</title>
+<link rel="stylesheet" href="./css/app.css" />
+</head>
+<body class="h-screen overflow-hidden bg-background font-sans text-foreground">
+
+<div class="flex h-screen flex-col">
+
+  <!-- ==================== 顶部 Header ==================== -->
+  <!-- Header 不整体画 border-b：品牌区是深色底，横线用深蓝灰；白色区段用浅灰。
+       两段线分别由各自容器绘制，避免浅灰线在深色品牌区上刺眼。 -->
+  <header class="flex h-16 shrink-0 items-stretch justify-between bg-card">
+
+    <!-- 左：品牌区（宽度与侧栏同步）+ 折叠按钮 + 面包屑 -->
+    <div class="flex h-full shrink-0 items-center">
+      <div id="header-brand" class="flex h-full w-72 shrink-0 items-center gap-2.5 overflow-hidden border-b border-r border-sidebar-divider bg-sidebar-surface px-6 transition-[width] duration-300 ease-in-out">
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-logo-gradient text-primary-foreground shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+        </span>
+        <span id="brand-text" class="flex min-w-0 flex-col overflow-hidden whitespace-nowrap text-sidebar-foreground transition-all duration-300">
+          <span class="flex items-center gap-1.5 text-base font-semibold leading-none">
+            培训中心
+            <span class="rounded border border-sidebar-border bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-foreground">企业版</span>
+          </span>
+        </span>
+      </div>
+
+      <div class="flex h-full items-center border-b border-border pl-4 pr-1">
+        <button id="toggle-sidebar" type="button"
+          class="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          aria-label="折叠菜单" title="折叠 / 展开菜单">
+          <svg id="icon-panel" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex h-full items-center gap-2 border-b border-border pl-2 text-sm text-muted-foreground">
+        <span class="cursor-pointer transition-colors hover:text-foreground">首页</span>
+        <span class="text-xs text-muted-foreground/60">/</span>
+        <span class="font-medium text-foreground">工作台</span>
+      </nav>
+    </div>
+
+    <!-- 中：全局搜索 -->
+    <div class="flex min-w-0 max-w-2xl flex-1 items-center border-b border-border px-6">
+      <div class="group relative w-full">
+        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground transition-colors group-focus-within:text-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input type="text" placeholder="搜索课程、考试、知识库或文档…"
+          class="w-full rounded-lg border border-input bg-muted py-2 pl-9 pr-20 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/20" />
+        <span class="absolute inset-y-0 right-0 flex items-center pr-2">
+          <kbd class="inline-flex items-center gap-0.5 rounded border border-border bg-card px-1.5 py-0.5 text-xs font-medium text-muted-foreground">Ctrl K</kbd>
+        </span>
+      </div>
+    </div>
+
+    <!-- 右：原型状态切换 / 通知 / 主题 / 用户 -->
+    <div class="flex shrink-0 items-center gap-2 border-b border-border pr-6">
+      <div class="hidden items-center gap-0.5 rounded-lg border border-border bg-muted p-0.5 xl:flex">
+        <span class="hidden px-2 text-xs font-medium text-muted-foreground 2xl:inline">原型演示</span>
+        <button data-state="ready" class="state-btn rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors">正常</button>
+        <button data-state="loading" class="state-btn rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors">加载中</button>
+        <button data-state="empty" class="state-btn rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors">空状态</button>
+        <button data-state="error" class="state-btn rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors">错误</button>
+      </div>
+
+      <button type="button" class="relative grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" aria-label="通知" title="系统通知">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+        <span class="absolute right-2 top-2 size-2 rounded-full bg-destructive ring-2 ring-card"></span>
+      </button>
+
+      <button id="toggle-theme" type="button" class="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground" aria-label="切换主题" title="切换深浅外观">
+        <svg id="icon-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden size-5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg id="icon-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+
+      <span class="mx-1 h-6 w-px bg-border"></span>
+
+      <div class="relative">
+        <button id="user-btn" type="button" class="flex items-center gap-3 rounded-lg py-1 pl-1 pr-1.5 transition-colors hover:bg-accent">
+          <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-logo-gradient text-xs font-semibold text-primary-foreground">张</span>
+          <span class="hidden flex-col text-left md:flex">
+            <span class="text-sm font-medium leading-tight text-foreground">张伟</span>
+            <span class="text-xs leading-tight text-muted-foreground">技术部 · 工程师</span>
+          </span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden size-3.5 text-muted-foreground md:block"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="user-menu" class="absolute right-0 top-11 hidden w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md">
+          <div class="px-2 py-1.5">
+            <p class="text-sm font-medium">张伟</p>
+            <p class="text-xs text-muted-foreground">技术部 · 工程师</p>
+          </div>
+          <div class="my-1 h-px bg-border"></div>
+          <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            个人中心
+          </a>
+          <a href="#" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
+            退出登录
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主体：侧栏 + 内容区 ==================== -->
+  <div class="flex min-h-0 flex-1 overflow-hidden">
+
+    <!-- ---------- 左侧菜单 ---------- -->
+    <aside id="sidebar" class="flex w-72 shrink-0 select-none flex-col justify-between border-r border-sidebar-divider bg-sidebar-surface text-sidebar-foreground transition-[width] duration-300 ease-in-out">
+
+      <div class="space-y-6 p-4">
+        <!-- 分组：学习业务 -->
+        <div>
+          <p class="nav-label nav-group mb-2 truncate px-3 text-xs font-semibold text-sidebar-foreground/55">学习业务</p>
+          <nav class="space-y-1">
+            <a href="#" data-nav aria-current="page" class="nav-item relative flex items-center gap-3 rounded-lg bg-sidebar-primary/10 px-3 py-2.5 text-base font-medium text-sidebar-primary ring-1 ring-inset ring-sidebar-primary/25">
+              <span class="absolute bottom-1.5 left-0 top-1.5 w-1 rounded-r-full bg-sidebar-primary"></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+              <span class="nav-label truncate">工作台</span>
+            </a>
+            <a href="./course-center.html" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span class="nav-label truncate">课程中心</span>
+            </a>
+            <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+              <span class="nav-label truncate">在线学习</span>
+            </a>
+            <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg>
+              <span class="nav-label truncate">在线考试</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- 分组：个人沉淀 -->
+        <div>
+          <p class="nav-label nav-group mb-2 truncate px-3 text-xs font-semibold text-sidebar-foreground/55">个人沉淀</p>
+          <nav class="space-y-1">
+            <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 12.626a1 1 0 0 1-3.004 3.004l-5.56-5.56a1 1 0 0 1 0-1.414l5.56-5.56a1 1 0 0 1 1.414 0l1.59 1.59z"/></svg>
+              <span class="nav-label truncate">学习笔记</span>
+            </a>
+            <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg>
+              <span class="nav-label truncate">个人中心</span>
+            </a>
+          </nav>
+        </div>
+      </div>
+
+      <!-- 底部：退出登录 -->
+      <div class="border-t border-sidebar-border p-4">
+        <a href="#" data-nav class="nav-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-destructive transition-colors hover:bg-sidebar-destructive/10 hover:text-sidebar-destructive-hover">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
+          <span class="nav-label truncate">退出登录</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ---------- 内容区（独立滚动，侧栏固定） ---------- -->
+    <main class="min-h-0 flex-1 overflow-y-auto bg-background">
+
+      <!-- 正常态 -->
+      <div id="pane-ready" class="space-y-8 p-6 lg:p-8 xl:p-10">
+
+        <!-- 欢迎横幅 -->
+        <div class="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-6 shadow-xs md:flex-row md:items-center">
+          <div>
+            <h1 class="flex items-center gap-2 text-2xl font-semibold">
+              下午好，张伟
+              <span class="inline-block cursor-default transition-transform duration-200 hover:rotate-12">👋</span>
+            </h1>
+            <p class="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+              <span>本周还有 <strong class="font-semibold text-primary">3 门</strong> 课程待完成</span>
+              <span class="size-1 rounded-full bg-border"></span>
+              <span><strong class="font-semibold text-chart-4">1 场</strong> 必修考核待参加</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button type="button" class="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 text-muted-foreground"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+              查看学习计划
+            </button>
+            <button type="button" class="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              继续上次学习
+            </button>
+          </div>
+        </div>
+
+        <!-- 统计位（3 个） -->
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <!-- 本周学习时长 -->
+          <div class="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md">
+            <div class="mb-3 flex items-center justify-between">
+              <span class="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 text-chart-1"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                本周学习时长
+              </span>
+              <span class="inline-flex items-center rounded-full border border-chart-2/30 bg-chart-2/10 px-2 py-0.5 text-xs font-medium text-chart-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-0.5 size-3"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                +24%
+              </span>
+            </div>
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-semibold tabular-nums">3.5</span>
+                <span class="text-sm font-medium text-muted-foreground">小时</span>
+              </div>
+              <div class="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                <span>环比上周 2.8h</span>
+                <span>周目标 6.0h</span>
+              </div>
+              <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div class="h-full w-[58%] rounded-full bg-chart-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 本周完成课程 -->
+          <div class="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md">
+            <div class="mb-3 flex items-center justify-between">
+              <span class="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 text-chart-3"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                本周完成课程
+              </span>
+              <span class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">已完成 50%</span>
+            </div>
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-semibold tabular-nums">2</span>
+                <span class="text-sm font-medium text-muted-foreground">/ 4 门</span>
+              </div>
+              <div class="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                <span>达标要求：3 门必修</span>
+                <span class="font-medium text-chart-3">还差 1 门</span>
+              </div>
+              <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div class="h-full w-1/2 rounded-full bg-chart-3"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 待考认证 -->
+          <div class="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md">
+            <div class="mb-3 flex items-center justify-between">
+              <span class="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 text-chart-4"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+                待考认证
+              </span>
+              <span class="rounded-full border border-chart-4/30 bg-chart-4/10 px-2 py-0.5 text-xs font-medium text-chart-4">需本月内完成</span>
+            </div>
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-semibold tabular-nums">1</span>
+                <span class="text-sm font-medium text-muted-foreground">场专业考核</span>
+              </div>
+              <div class="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                <span class="flex items-center gap-1 font-medium text-chart-4">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                  截止日：11-30 23:59
+                </span>
+                <span>限时 60 分钟</span>
+              </div>
+              <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div class="h-full w-4/5 rounded-full bg-chart-4"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 主体两栏 -->
+        <div class="grid items-start gap-8 lg:grid-cols-12">
+
+          <!-- 左 8 栏：待学课程与进度 -->
+          <div class="space-y-4 lg:col-span-8">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-semibold">待学课程与进度</h2>
+                <span class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">3 门进行中</span>
+              </div>
+              <a href="#" class="flex items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary/80">
+                查看全部课程
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </a>
+            </div>
+
+            <div class="space-y-3.5">
+              <!-- 课程 1 -->
+              <div class="flex flex-col justify-between gap-5 rounded-xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md md:flex-row md:items-center">
+                <div class="flex items-start gap-4">
+                  <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-chart-1/20 bg-chart-1/10 text-chart-1 shadow-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+                  </span>
+                  <div class="space-y-1.5">
+                    <div class="flex items-center gap-2">
+                      <span class="shrink-0 whitespace-nowrap rounded border border-destructive/25 bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">全员必修</span>
+                      <h3 class="text-base font-semibold">信息安全意识与数据合规</h3>
+                    </div>
+                    <p class="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>第 4 章 · 数据分级与出境合规审核</span>
+                      <span class="text-border">·</span>
+                      <span class="font-medium text-chart-4">剩余约 42 分钟</span>
+                    </p>
+                    <div class="flex w-64 max-w-full items-center gap-3 pt-1">
+                      <div class="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                        <div class="h-full w-[68%] rounded-full bg-chart-1"></div>
+                      </div>
+                      <span class="text-xs font-semibold text-foreground">68%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-3 self-end md:self-center">
+                  <button type="button" class="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    继续学习
+                  </button>
+                </div>
+              </div>
+
+              <!-- 课程 2 -->
+              <div class="flex flex-col justify-between gap-5 rounded-xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md md:flex-row md:items-center">
+                <div class="flex items-start gap-4">
+                  <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-chart-2/20 bg-chart-2/10 text-chart-2 shadow-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+                  </span>
+                  <div class="space-y-1.5">
+                    <div class="flex items-center gap-2">
+                      <span class="shrink-0 whitespace-nowrap rounded border border-chart-2/25 bg-chart-2/10 px-2 py-0.5 text-xs font-semibold text-chart-2">技术晋升通道</span>
+                      <h3 class="text-base font-semibold">微服务架构设计与 API 契约</h3>
+                    </div>
+                    <p class="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>第 2 章 · 服务拆分与依赖治理最佳实践</span>
+                      <span class="text-border">·</span>
+                      <span>剩余约 1 小时 10 分</span>
+                    </p>
+                    <div class="flex w-64 max-w-full items-center gap-3 pt-1">
+                      <div class="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                        <div class="h-full w-1/4 rounded-full bg-chart-2"></div>
+                      </div>
+                      <span class="text-xs font-semibold text-foreground">25%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-3 self-end md:self-center">
+                  <button type="button" class="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    继续学习
+                  </button>
+                </div>
+              </div>
+
+              <!-- 课程 3 -->
+              <div class="flex flex-col justify-between gap-5 rounded-xl border border-border bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md md:flex-row md:items-center">
+                <div class="flex items-start gap-4">
+                  <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-chart-3/20 bg-chart-3/10 text-chart-3 shadow-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><path d="M12 3a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"/><path d="M12 12a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2Z"/><path d="m19 5 2 2"/><path d="m3 17 2 2"/><path d="m19 19 2-2"/><path d="m3 7 2-2"/></svg>
+                  </span>
+                  <div class="space-y-1.5">
+                    <div class="flex items-center gap-2">
+                      <span class="shrink-0 whitespace-nowrap rounded border border-chart-3/25 bg-chart-3/10 px-2 py-0.5 text-xs font-semibold text-chart-3">前沿生产力</span>
+                      <h3 class="text-base font-semibold">AI 辅助编码实践：从提示词到可维护代码</h3>
+                    </div>
+                    <p class="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>第 1 章 · 需求拆解与高保真提示词工程</span>
+                      <span class="text-border">·</span>
+                      <span>剩余约 55 分钟</span>
+                    </p>
+                    <div class="flex w-64 max-w-full items-center gap-3 pt-1">
+                      <div class="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                        <div class="h-full w-2/5 rounded-full bg-chart-3"></div>
+                      </div>
+                      <span class="text-xs font-semibold text-foreground">40%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-3 self-end md:self-center">
+                  <button type="button" class="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    继续学习
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右 4 栏：公告 + 考核提醒 -->
+          <div class="space-y-6 lg:col-span-4">
+
+            <!-- 培训公告与动态 -->
+            <div class="rounded-xl border border-border bg-card p-5 shadow-xs">
+              <div class="mb-3.5 flex items-center justify-between border-b border-border pb-3">
+                <h3 class="flex items-center gap-2 text-sm font-semibold">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 text-primary"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+                  培训公告与动态
+                </h3>
+                <a href="#" class="text-xs font-medium text-muted-foreground transition-colors hover:text-primary">更多 →</a>
+              </div>
+              <ul class="space-y-3.5 text-xs">
+                <li>
+                  <div class="flex items-start gap-2">
+                    <span class="shrink-0 rounded border border-destructive/25 bg-destructive/10 px-1.5 py-0.5 font-semibold text-destructive">置顶</span>
+                    <p class="font-medium leading-relaxed text-foreground">信息安全合规年度培训与全员考核安排</p>
+                  </div>
+                  <div class="mt-1 pl-9 text-xs text-muted-foreground">2026-11-20 · 安全合规部</div>
+                </li>
+                <li>
+                  <div class="flex items-start gap-2">
+                    <span class="shrink-0 rounded bg-muted px-1.5 py-0.5 font-medium text-muted-foreground">通知</span>
+                    <p class="font-medium leading-relaxed text-foreground">AI 编码助手规范与研发代码防泄漏基线</p>
+                  </div>
+                  <div class="mt-1 pl-9 text-xs text-muted-foreground">2026-11-18 · 技术效能委员会</div>
+                </li>
+                <li>
+                  <div class="flex items-start gap-2">
+                    <span class="shrink-0 rounded bg-muted px-1.5 py-0.5 font-medium text-muted-foreground">计划</span>
+                    <p class="font-medium leading-relaxed text-foreground">2026 年第四季度 AI 工程能力培养计划公布</p>
+                  </div>
+                  <div class="mt-1 pl-9 text-xs text-muted-foreground">2026-11-12 · 培训发展部</div>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 考核提醒 -->
+            <div class="relative overflow-hidden rounded-xl bg-sidebar p-5 text-sidebar-foreground shadow-md">
+              <div class="pointer-events-none absolute -bottom-6 -right-6 size-28 rounded-full bg-chart-1/20 blur-2xl"></div>
+              <div class="relative z-10 mb-3 flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-xs font-semibold text-sidebar-primary">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  考核提醒
+                </span>
+                <span class="rounded-full border border-chart-4/30 bg-chart-4/15 px-2 py-0.5 text-xs font-medium text-chart-4">还剩 8 天</span>
+              </div>
+              <h4 class="relative z-10 mb-1 text-base font-semibold">2026 年度信息安全与保密认证考核</h4>
+              <p class="relative z-10 mb-4 text-xs leading-relaxed text-sidebar-foreground/75">题型：单选、多选与情景分析题（总分 100 分，80 分及格）</p>
+              <div class="relative z-10 flex items-center justify-between border-t border-sidebar-border pt-3">
+                <div class="text-xs text-sidebar-foreground/75">截止：11-30 23:59</div>
+                <button type="button" class="flex items-center gap-1 rounded-lg bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-sm transition-colors hover:bg-accent">
+                  进入考场
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 加载中 -->
+      <div id="pane-loading" class="hidden space-y-8 p-6 lg:p-8 xl:p-10">
+        <div class="h-[104px] animate-pulse rounded-2xl border border-border bg-card"></div>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="h-[180px] animate-pulse rounded-xl border border-border bg-card"></div>
+          <div class="h-[180px] animate-pulse rounded-xl border border-border bg-card"></div>
+          <div class="h-[180px] animate-pulse rounded-xl border border-border bg-card"></div>
+        </div>
+        <div class="grid items-start gap-8 lg:grid-cols-12">
+          <div class="space-y-4 lg:col-span-8">
+            <div class="h-5 w-40 animate-pulse rounded bg-muted"></div>
+            <div class="h-[110px] animate-pulse rounded-xl border border-border bg-card"></div>
+            <div class="h-[110px] animate-pulse rounded-xl border border-border bg-card"></div>
+          </div>
+          <div class="space-y-6 lg:col-span-4">
+            <div class="h-[220px] animate-pulse rounded-xl border border-border bg-card"></div>
+            <div class="h-[180px] animate-pulse rounded-xl border border-border bg-card"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div id="pane-empty" class="hidden flex-col items-center justify-center p-6 text-center lg:p-8 xl:p-10">
+        <span class="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </span>
+        <p class="mt-4 text-base font-medium">还没有待学课程</p>
+        <p class="mt-1 max-w-sm text-sm text-muted-foreground">当前没有分配给你的学习任务，去课程中心挑一门开始吧。</p>
+        <button type="button" class="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">去课程中心</button>
+      </div>
+
+      <!-- 错误 -->
+      <div id="pane-error" class="hidden flex-col items-center justify-center p-6 text-center lg:p-8 xl:p-10">
+        <span class="grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-6"><path d="M21 12a9 9 0 0 1-9 9 9 1 0 0 1-8.5-6"/><path d="M3 12a9 9 0 0 1 9-9 9 1 0 0 1 8.5 6"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </span>
+        <p class="mt-4 text-base font-medium">数据加载失败</p>
+        <p class="mt-1 max-w-sm text-sm text-muted-foreground">服务暂时不可用，请稍后重试；若持续失败请联系系统管理员。</p>
+        <button type="button" class="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground">重新加载</button>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- 折叠态悬浮提示：fixed 定位，不参与侧栏滚动区，避免撑出横向滚动条 -->
+<div id="nav-tip" class="pointer-events-none fixed left-0 top-0 z-50 hidden rounded-md border border-border bg-popover px-2 py-1 text-sm text-popover-foreground shadow-md"></div>
+
+<script>
+  // ------------------------------------------------------------ 侧栏折叠
+  const sidebar = document.getElementById("sidebar");
+  const headerBrand = document.getElementById("header-brand");
+  const brandText = document.getElementById("brand-text");
+  const labels = document.querySelectorAll(".nav-label");
+  const items = document.querySelectorAll(".nav-item");
+  const panelIcon = document.getElementById("icon-panel");
+  const KEY = "ts-demo-sidebar-collapsed";
+
+  function setCollapsed(collapsed) {
+    sidebar.classList.toggle("w-72", !collapsed);
+    sidebar.classList.toggle("w-20", collapsed);
+    headerBrand.classList.toggle("w-72", !collapsed);
+    headerBrand.classList.toggle("px-6", !collapsed);
+    headerBrand.classList.toggle("w-20", collapsed);
+    headerBrand.classList.toggle("px-0", collapsed);
+    headerBrand.classList.toggle("justify-center", collapsed);
+    brandText.classList.toggle("hidden", collapsed);
+    labels.forEach(function (el) { el.classList.toggle("hidden", collapsed); });
+    items.forEach(function (el) {
+      el.classList.toggle("justify-center", collapsed);
+      el.classList.toggle("px-3", !collapsed);
+      el.classList.toggle("px-0", collapsed);
+    });
+    panelIcon.innerHTML = collapsed
+      ? '<path d="M9 3v18"/><path d="m16 15-3-3 3-3"/><path d="M5 3v18"/>'
+      : '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>';
+    document.getElementById("toggle-sidebar").setAttribute("aria-label", collapsed ? "展开菜单" : "折叠菜单");
+    try { localStorage.setItem(KEY, collapsed ? "1" : "0"); } catch (e) {}
+  }
+
+  const stored = (function () { try { return localStorage.getItem(KEY); } catch (e) { return null; } })();
+  setCollapsed(stored === "1");
+  document.getElementById("toggle-sidebar").addEventListener("click", function () {
+    setCollapsed(!sidebar.classList.contains("w-20"));
+  });
+
+  // 折叠态悬浮提示（跟随鼠标定位，不占布局宽度）
+  const tip = document.getElementById("nav-tip");
+  items.forEach(function (item) {
+    item.addEventListener("mouseenter", function () {
+      if (!sidebar.classList.contains("w-20")) return;
+      const label = item.querySelector(".nav-label");
+      if (!label) return;
+      const r = item.getBoundingClientRect();
+      tip.textContent = label.textContent.trim();
+      tip.style.left = r.right + 8 + "px";
+      tip.style.top = r.top + r.height / 2 - 14 + "px";
+      tip.classList.remove("hidden");
+    });
+    item.addEventListener("mouseleave", function () { tip.classList.add("hidden"); });
+  });
+
+  // ------------------------------------------------------------ 主题切换
+  const root = document.documentElement;
+  const sun = document.getElementById("icon-sun");
+  const moon = document.getElementById("icon-moon");
+  const storedTheme = (function () { try { return localStorage.getItem("ts-demo-theme"); } catch (e) { return null; } })();
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  let theme = storedTheme || (prefersDark ? "dark" : "light");
+
+  function applyTheme() {
+    root.classList.toggle("dark", theme === "dark");
+    sun.classList.toggle("hidden", theme !== "dark");
+    moon.classList.toggle("hidden", theme === "dark");
+    try { localStorage.setItem("ts-demo-theme", theme); } catch (e) {}
+  }
+  document.getElementById("toggle-theme").addEventListener("click", function () {
+    theme = theme === "dark" ? "light" : "dark";
+    applyTheme();
+  });
+  applyTheme();
+
+  // ------------------------------------------------------------ 用户菜单
+  const userBtn = document.getElementById("user-btn");
+  const userMenu = document.getElementById("user-menu");
+  userBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    userMenu.classList.toggle("hidden");
+  });
+  document.addEventListener("click", function () { userMenu.classList.add("hidden"); });
+
+  // ------------------------------------------------------------ 内容区状态切换
+  const panes = {
+    ready: document.getElementById("pane-ready"),
+    loading: document.getElementById("pane-loading"),
+    empty: document.getElementById("pane-empty"),
+    error: document.getElementById("pane-error")
+  };
+  const btns = document.querySelectorAll(".state-btn");
+
+  function setState(state) {
+    Object.keys(panes).forEach(function (key) {
+      const pane = panes[key];
+      pane.classList.toggle("hidden", key !== state);
+      if (key === state && (key === "empty" || key === "error")) {
+        pane.classList.remove("hidden");
+        pane.classList.add("flex");
+      }
+    });
+    btns.forEach(function (b) {
+      const active = b.dataset.state === state;
+      b.classList.toggle("bg-card", active);
+      b.classList.toggle("text-primary", active);
+      b.classList.toggle("shadow-xs", active);
+      b.classList.toggle("text-muted-foreground", !active);
+    });
+  }
+  btns.forEach(function (b) {
+    b.addEventListener("click", function () { setState(b.dataset.state); });
+  });
+  setState("ready");
+
+  // ------------------------------------------------------------ 菜单选中态
+  const NAV_ACTIVE = ["bg-sidebar-primary/10", "text-sidebar-primary", "ring-1", "ring-inset", "ring-sidebar-primary/25"];
+  items.forEach(function (item) {
+    item.addEventListener("click", function (e) {
+      const href = item.getAttribute("href");
+      // 真实链接（跳转到其它原型页，如课程中心）走浏览器导航，不拦截、不改选中态
+      if (href && href !== "#") return;
+      e.preventDefault();
+      items.forEach(function (i) {
+        NAV_ACTIVE.forEach(function (c) { i.classList.remove(c); });
+        i.classList.remove("font-medium");
+        const bar = i.querySelector("span.absolute");
+        if (bar) bar.remove();
+      });
+      NAV_ACTIVE.forEach(function (c) { item.classList.add(c); });
+      const bar = document.createElement("span");
+      bar.className = "absolute bottom-1.5 left-0 top-1.5 w-1 rounded-r-full bg-sidebar-primary";
+      item.appendChild(bar);
+    });
+  });
+</script>
+</body>
+</html>

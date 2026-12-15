@@ -1,0 +1,3 @@
+基于 training-system-demo 项目，或自己搭建项目框架，练习编写Intent和Spec。
+注意，本地需要创建一个git，可以进行commit即可，服务端代码库暂不需要。
+否则Intent审批不能通过，不能进行下一步Spec编写。

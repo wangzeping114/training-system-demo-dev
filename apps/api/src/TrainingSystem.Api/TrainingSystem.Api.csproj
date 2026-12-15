@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup>  <UserSecretsId>689299c2-317f-4d4a-a167-3b623a127d55</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Serilog.AspNetCore" Version="11.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TrainingSystem.Domain\TrainingSystem.Domain.csproj" />
+    <ProjectReference Include="..\TrainingSystem.Application\TrainingSystem.Application.csproj" />
+    <ProjectReference Include="..\TrainingSystem.Infrastructure\TrainingSystem.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

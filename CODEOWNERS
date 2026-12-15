@@ -1,0 +1,5 @@
+# CODEOWNERS — CodeUp 分支根目录（Solo Mode）
+# 规则：路径 glob + 已验证主邮箱；最后一条匹配规则优先。
+# 当前 1 人团队，所有路径由同一人负责；团队扩员后按职责拆分。
+
+** @kimiyang@apjcorp.com
